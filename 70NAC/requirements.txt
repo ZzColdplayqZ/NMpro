@@ -1,0 +1,7 @@
+# 70NAC 依赖
+# 服务端只需要 Flask；客户端需要 pywebview（Windows 上底层是 WebView2 + pythonnet）
+Flask>=3.0.0
+pywebview>=4.4.0
+
+# 打包用（只在出 exe 时需要装）
+# pyinstaller>=6.0

@@ -1,0 +1,9 @@
+Flask>=3.0.0
+reportlab>=4.0.0
+# 网络访问控制要连 H3C 交换机，其主机密钥只有 ssh-rsa；paramiko 4.0 起已移除该算法，
+# 因此这里必须锁在 3.x，装成 5.x 会直接握手失败（Bad host key / no acceptable key type）。
+paramiko>=3.0.0,<4.0.0
+# 飞书长连接（告警卡片按钮回调）用的官方 SDK；不开启长连接时进程不会加载它
+lark-oapi>=1.7.0
+# 信息通知附带的总览卡片图（server/card_image.py）用 Pillow 现画 PNG；没装就只发文字
+Pillow>=10.0.0

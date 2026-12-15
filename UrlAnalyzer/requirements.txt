@@ -1,0 +1,3 @@
+# 运行时只用 Python 标准库（tkinter），不需要第三方依赖。
+# 打包 exe 需要 PyInstaller：
+pyinstaller>=6.0

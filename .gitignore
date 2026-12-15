@@ -1,0 +1,78 @@
+# ================= 打包产物（PyInstaller / NSIS）=================
+dist/
+build/
+*.spec
+
+# ================= Python =================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# ================= 运行期数据（SQLite 数据库）=================
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# ================= HTTPS 自签证书（含私钥，绝不能提交）=================
+certs/
+*.pem
+*.key
+
+# ================= 日志 =================
+*.log
+*.log.*
+
+# ================= 编辑器 / 系统 =================
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ================= 临时脚本与运行期产物（2026-12-15 入库前补充）=================
+# 根目录下划线开头的调试/部署脚本与输出，不进仓库
+/_*
+# 命令输出与备份
+*.out
+*.err
+*.bak
+# 二进制/打包产物（保留 assets 里的图标与 spec）
+*.exe
+*.dll
+*.msi
+*.zip
+*.obj
+*.exp
+*.lib
+*.pdb
+!/NMpro.spec
+# 现场快照 / 备份 / 历史版本目录
+backups/
+reports/
+logs/
+versions/
+_tmp/
+# Playwright 快照、工具目录与 IDE 数据
+.playwright/
+.playwright-cli/
+.codebuddy/
+/playwright-cli.json
+/*.yaml
+/*.png
+# 生成的图片、演示产物与设计稿
+/generated-images/
+/demo/
+/logo/
+# 根目录下的现场诊断文档（内部资料，只留 README）
+/*.md
+!/README.md
+# 子项目运行期目录
+/70NAC/client/webview_data/
+/70NAC/client/client.json
+/70NAC/client/client.json.bak
+/PortalCP/deploy/
+/PortalCP/src/build/
+/PortalCP/tools/portal_probe_out/

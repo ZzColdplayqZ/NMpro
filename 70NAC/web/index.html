@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>70NAC 访问控制</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%232563eb'/><g fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round'><path d='M7 12h10'/><path d='M12 7v10'/></g></svg>" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.6l8.2 3.1v6.1c0 4.6-3.3 8.2-8.2 9.6-4.9-1.4-8.2-5-8.2-9.6V5.7z" />
+          <path class="tick" d="M8.6 12.1l2.4 2.4 4.4-4.9" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>70NAC 访问控制</strong>
+        <em>按来源 IP 决定终端打开哪个页面</em>
+      </span>
+    </div>
+    <div class="topbar-right">
+      <span class="chip" id="chip-rules">规则 —</span>
+      <span class="chip" id="chip-port">端口 —</span>
+      <span class="chip chip-ver" id="chip-version">v—</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="rules">访问规则</button>
+    <button class="tab" data-tab="default">默认策略与提示页</button>
+    <button class="tab" data-tab="debug">匹配调试</button>
+    <button class="tab" data-tab="settings">系统设置</button>
+  </nav>
+
+  <main class="content">
+
+    <!-- ===================== 访问规则 ===================== -->
+    <section class="pane active" id="pane-rules">
+      <div class="sec-head">
+        <div>
+          <h2>访问规则</h2>
+          <p>客户端连上来时，服务端按 TCP 来源 IP 从上到下匹配，命中哪条就打开哪条的目标。
+             优先级：单个 IP &gt; 网段（掩码越长越优先）&gt; 起止段（跨度越小越优先）。</p>
+        </div>
+        <div class="sec-actions">
+          <button class="btn btn-ghost" id="btn-import">导入 JSON</button>
+          <button class="btn btn-ghost" id="btn-export">导出 JSON</button>
+          <button class="btn btn-primary" id="btn-add-rule">+ 新增规则</button>
+          <input type="file" id="file-import" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="rule-search" class="input input-search"
+               placeholder="搜索 IP / 网段 / 网址 / 备注…" />
+        <label class="switch-inline">
+          <input type="checkbox" id="rule-enabled-only" />
+          <span>只看启用中的</span>
+        </label>
+        <span class="toolbar-note" id="rule-count"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="rules-table">
+          <thead>
+            <tr>
+              <th class="col-order">顺序</th>
+              <th class="col-match">匹配条件</th>
+              <th class="col-kind">打开什么</th>
+              <th class="col-target">目标</th>
+              <th class="col-remark">备注</th>
+              <th class="col-state">启用</th>
+              <th class="col-ops">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rules-body"></tbody>
+        </table>
+        <div class="empty hidden" id="rules-empty">
+          还没有规则。点右上角「新增规则」，或者先到「默认策略」里决定未登记 IP 该怎么办。
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 默认策略与提示页 ===================== -->
+    <section class="pane" id="pane-default">
+      <div class="sec-head">
+        <div>
+          <h2>默认策略</h2>
+          <p>来源 IP 没有命中任何规则时，客户端该显示什么。改完立即生效，不需要重启。</p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-head"><h3>未命中规则时</h3></div>
+          <div class="radio-list" id="policy-radios">
+            <label class="radio-item">
+              <input type="radio" name="policy" value="notice" />
+              <span class="radio-text">
+                <strong>显示内置提示页</strong>
+                <em>推荐：提示「未开通访问权限，请联系管理员」</em>
+              </span>
+            </label>
+            <label class="radio-item">
+              <input type="radio" name="policy" value="url" />
+              <span class="radio-text">
+                <strong>打开指定的默认网址</strong>
+                <em>所有未登记 IP 都看同一个页面（如公司门户）</em>
+              </span>
+            </label>
+            <label class="radio-item">
+              <input type="radio" name="policy" value="none" />
+              <span class="radio-text">
+                <strong>不打开任何页面</strong>
+                <em>客户端只显示空白内容区，仅剩刷新按钮</em>
+              </span>
+            </label>
+          </div>
+          <div class="field" id="policy-url-field">
+            <label class="field-name">默认网址（未命中规则时打开）</label>
+            <input type="url" class="input" id="policy-url" placeholder="http://10.20.1.10/portal" />
+            <p class="field-tip">只支持 http:// 或 https:// 开头的地址；失焦自动保存。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>内置提示页</h3>
+            <button class="btn btn-ghost btn-sm" id="btn-preview-notice">预览页面</button>
+          </div>
+          <div class="field">
+            <label class="field-name">标题</label>
+            <input type="text" class="input" id="notice-title" placeholder="70NAC 访问提示" />
+          </div>
+          <div class="field">
+            <label class="field-name">正文</label>
+            <textarea class="input" id="notice-body" rows="5"
+                      placeholder="本设备暂未开通访问权限，请联系管理员。"></textarea>
+            <p class="field-tip">每行渲染成一个段落；失焦自动保存。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 匹配调试 ===================== -->
+    <section class="pane" id="pane-debug">
+      <div class="sec-head">
+        <div>
+          <h2>匹配调试</h2>
+          <p>输入一个 IP，看它会命中哪条规则、客户端最终会打开什么。规则改完不用猜，这里一验就清楚。</p>
+        </div>
+      </div>
+
+      <div class="card card-narrow">
+        <div class="debug-row">
+          <input type="text" class="input" id="debug-ip" placeholder="例如 10.20.1.5" />
+          <button class="btn btn-primary" id="btn-debug">开始匹配</button>
+        </div>
+        <div class="debug-result hidden" id="debug-result"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 系统设置 ===================== -->
+    <section class="pane" id="pane-settings">
+      <div class="sec-head">
+        <div>
+          <h2>系统设置</h2>
+          <p>服务端监听方式。改端口需要重启服务端才生效。</p>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-head"><h3>服务监听</h3></div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field-name">监听地址</label>
+              <input type="text" class="input" id="web-host" placeholder="0.0.0.0" />
+            </div>
+            <div class="field">
+              <label class="field-name">端口</label>
+              <input type="number" class="input" id="web-port" min="1" max="65535" />
+            </div>
+          </div>
+          <p class="field-tip" id="web-restart-tip"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>运行信息</h3></div>
+          <dl class="kv" id="kv-status">
+            <dt>主机名</dt><dd id="kv-hostname">—</dd>
+            <dt>数据目录</dt><dd id="kv-datadir">—</dd>
+            <dt>网页目录</dt><dd id="kv-webdir">—</dd>
+            <dt>服务端时间</dt><dd id="kv-time">—</dd>
+          </dl>
+          <div class="field">
+            <label class="field-name">客户端接入地址（填进客户端首次运行的弹窗）</label>
+            <div class="copy-row">
+              <input type="text" class="input" id="client-url" readonly />
+              <button class="btn btn-ghost" id="btn-copy-url">复制</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===================== 规则弹窗 ===================== -->
+<div class="modal hidden" id="rule-modal">
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="rule-modal-title">新增规则</h3>
+      <button class="icon-btn" data-close="1" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-name">匹配方式</label>
+        <div class="seg" id="match-type-seg">
+          <button type="button" class="seg-btn active" data-value="ip">单个 IP</button>
+          <button type="button" class="seg-btn" data-value="cidr">网段（CIDR）</button>
+          <button type="button" class="seg-btn" data-value="range">起止段</button>
+        </div>
+      </div>
+
+      <div class="field" id="field-ip">
+        <label class="field-name">IP 地址</label>
+        <input type="text" class="input" id="rule-addr" placeholder="10.20.1.5" />
+      </div>
+
+      <div class="field hidden" id="field-cidr">
+        <label class="field-name">网段</label>
+        <input type="text" class="input" id="rule-cidr" placeholder="10.20.1.0/24" />
+      </div>
+
+      <div class="field-row hidden" id="field-range">
+        <div class="field">
+          <label class="field-name">起始 IP</label>
+          <input type="text" class="input" id="rule-start" placeholder="10.20.1.10" />
+        </div>
+        <div class="field">
+          <label class="field-name">结束 IP</label>
+          <input type="text" class="input" id="rule-end" placeholder="10.20.1.50" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-name">命中后打开</label>
+        <div class="seg" id="kind-seg">
+          <button type="button" class="seg-btn active" data-value="url">外部网址</button>
+          <button type="button" class="seg-btn" data-value="notice">内置提示页</button>
+        </div>
+      </div>
+
+      <div class="field" id="field-url">
+        <label class="field-name">网址</label>
+        <input type="url" class="input" id="rule-url" placeholder="http://10.20.1.10/system" />
+        <p class="field-tip">只支持 http:// 或 https:// 开头。</p>
+      </div>
+
+      <div class="field">
+        <label class="field-name">备注（选填）</label>
+        <input type="text" class="input" id="rule-remark" placeholder="例如：财务部终端" />
+      </div>
+
+      <label class="switch-inline">
+        <input type="checkbox" id="rule-enabled" checked />
+        <span>启用这条规则</span>
+      </label>
+
+      <div class="form-error hidden" id="rule-error"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="1">取消</button>
+      <button class="btn btn-primary" id="btn-save-rule">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

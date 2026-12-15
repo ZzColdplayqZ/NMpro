@@ -1,0 +1,2949 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>网络综合管理系统</title>
+  <!-- 站点图标与页面 logo 同源：星型拓扑（中心平台 + 外围设备），内联免额外静态资源 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5.5' fill='%232563eb'/><g fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'><path d='M12 9.4V6.1M10 13.6l-4.1 3.4M14 13.6l4.1 3.4'/><circle cx='12' cy='4.2' r='1.8'/><circle cx='4.7' cy='17.9' r='1.8'/><circle cx='19.3' cy='17.9' r='1.8'/></g><circle cx='12' cy='12' r='2.4' fill='%23fff'/></svg>" />
+  <link rel="stylesheet" href="/style.css?v=20261126b" />
+  <link rel="stylesheet" href="/monitor.css?v=20261109a" />
+</head>
+<body>
+
+<!-- 页面底部靠右：重查询进度（正在算哪张大表、算了多久）。固定定位，不占布局 -->
+<div id="task-stack" class="task-stack is-empty" aria-live="polite"></div>
+
+<!-- ================= 登录页 ================= -->
+<div id="login-view" class="login-wrap hidden">
+  <!-- 左上角：LOGO + 平台说明 -->
+  <header class="login-head">
+    <div class="login-brand">
+      <div class="login-logo">
+        <svg class="logo-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.4V6.0M10 13.6l-4.1 3.4M14 13.6l4.1 3.4" /><circle class="core" cx="12" cy="12" r="2.5" /><circle cx="12" cy="4.2" r="1.9" /><circle cx="4.7" cy="17.9" r="1.9" /><circle cx="19.3" cy="17.9" r="1.9" /></svg>
+      </div>
+      <div class="login-brand-text">
+        <strong>网络综合管理系统</strong>
+        <span>NetOps Console</span>
+      </div>
+    </div>
+    <h2>网络运维的审计、监控与管控，<span class="hl">一个入口搞定</span></h2>
+    <p class="login-sub">URL 审计 · 设备与服务器监控 · 配置下发 · 准入控制 · 统一告警</p>
+  </header>
+
+  <div class="login-shell">
+    <!-- 最右边：独立白底登录区（窄屏时用 order 提到最前） -->
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="login-card-main">
+        <span class="login-eyebrow">Account Login</span>
+        <h1>账号登录</h1>
+        <p class="login-card-sub">请使用分配的平台账号登录</p>
+        <div class="field">
+          <label class="field-name" for="login-username">账号</label>
+          <input type="text" id="login-username" value="admin" placeholder="请输入账号" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label class="field-name" for="login-password">密码</label>
+          <div class="pw-wrap">
+            <input type="password" id="login-password" placeholder="请输入密码" autocomplete="current-password" required />
+            <button type="button" class="pw-toggle" id="login-pw-toggle" aria-label="显示密码" aria-pressed="false" title="显示密码">
+              <svg class="eye-on" viewBox="0 0 24 24"><path d="M2.6 12S6 5.9 12 5.9 21.4 12 21.4 12 18 18.1 12 18.1 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+              <svg class="eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.6 6.3A9.4 9.4 0 0112 5.9c6 0 9.4 6.1 9.4 6.1a18 18 0 01-3.6 4.4M6.4 8A17.8 17.8 0 002.6 12s3.4 6.1 9.4 6.1c1 0 1.9-.2 2.7-.5"/><path d="M9.9 9.9a2.9 2.9 0 004.2 4.2"/></svg>
+            </button>
+          </div>
+        </div>
+        <label class="login-remember" for="login-remember">
+          <input type="checkbox" id="login-remember" />
+          <span>记住账号和密码</span>
+        </label>
+        <div class="login-error" id="login-error" role="alert" aria-live="polite"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="login-submit">登 录</button>
+      </div>
+      <p class="login-card-foot">忘记密码请联系系统管理员 · 仅限内部网络访问</p>
+    </form>
+
+    <!-- 左侧：每个系统功能一张小卡片。
+         每张卡的图标按自己的语义动：地球自转 / 指示灯闪 / 芯片脉冲 /
+         命令逐字下发 / 盾牌勾选 / 铃铛摇摆 / 日志刷出 / 取放备份，
+         带 pathLength 的路径是给「逐笔描出来」这类动效做长度归一化的 -->
+    <section class="login-feats">
+      <div class="feat-group">
+        <span class="feat-label">监测与审计</span>
+        <ul class="login-features">
+          <li class="f-url"><span class="f-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.4 12h17.2"/></svg></span>
+            <div><b>URL 审计</b><i>上网记录留存，黑名单拦截与非法访问统计</i></div></li>
+          <li class="f-dev"><span class="f-ico"><svg viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="6" rx="2"/><rect x="3.4" y="13.4" width="17.2" height="6" rx="2"/><path d="M7 7.6h.01M7 16.4h.01"/></svg></span>
+            <div><b>网络设备监控</b><i>SNMP 轮询交换机与防火墙，超阈值即告警</i></div></li>
+          <li class="f-srv"><span class="f-ico"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.2"/><path d="M10 3.2v3M14 3.2v3M10 17.8v3M14 17.8v3M3.2 10h3M3.2 14h3M17.8 10h3M17.8 14h3"/></svg></span>
+            <div><b>服务器监控</b><i>SSH 免装客户端，采集 CPU 与内存水位</i></div></li>
+        </ul>
+      </div>
+
+      <div class="feat-group">
+        <span class="feat-label">运维与管控</span>
+        <ul class="login-features">
+          <li class="f-cfg"><span class="f-ico"><svg viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><path pathLength="100" d="M7.4 9.6l2.6 2.4-2.6 2.4M12.8 14.6h4"/></svg></span>
+            <div><b>网络设备配置管理</b><i>命令模板批量下发，支持定时执行与留痕</i></div></li>
+          <li class="f-nac"><span class="f-ico"><svg viewBox="0 0 24 24"><path d="M12 3.2l7 2.6v5.7c0 4.2-2.8 7.4-7 9.3-4.2-1.9-7-5.1-7-9.3V5.8l7-2.6z"/><path pathLength="100" d="M9.2 11.9l2 2 3.7-3.8"/></svg></span>
+            <div><b>网络访问控制</b><i>MAC 认证准入，白名单批量下发</i></div></li>
+          <li class="f-alert"><span class="f-ico"><svg viewBox="0 0 24 24"><path d="M6.4 9.8a5.6 5.6 0 0111.2 0c0 3.2.7 5 1.5 6.1.4.5 0 1.2-.7 1.2H5.6c-.7 0-1.1-.7-.7-1.2.8-1.1 1.5-2.9 1.5-6.1z"/><path d="M10 19.9a2.2 2.2 0 004 0"/></svg></span>
+            <div><b>告警中心</b><i>自定义规则与连通性探测，钉钉 / 飞书推送</i></div></li>
+          <li class="f-log"><span class="f-ico"><svg viewBox="0 0 24 24"><rect x="5.4" y="3.4" width="13.2" height="17.2" rx="2.2"/><path pathLength="100" d="M8.8 8.6h6.4M8.8 12h6.4M8.8 15.4h3.8"/></svg></span>
+            <div><b>日志中心</b><i>多实例 syslog 集中接收，日志在线检索</i></div></li>
+          <li class="f-tool"><span class="f-ico"><svg viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="12.4" rx="1.8"/><path d="M2.6 4.6h18.8v2.8H2.6z"/><path d="M9.6 11.6h4.8"/></svg></span>
+            <div><b>运维工具</b><i>TFTP 配置备份与下发，端口放行自检</i></div></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= 主界面 ================= -->
+<div id="app-view" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg class="logo-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.4V6.0M10 13.6l-4.1 3.4M14 13.6l4.1 3.4" /><circle class="core" cx="12" cy="12" r="2.5" /><circle cx="12" cy="4.2" r="1.9" /><circle cx="4.7" cy="17.9" r="1.9" /><circle cx="19.3" cy="17.9" r="1.9" /></svg>
+      </div>
+      <div class="brand-text">
+        <strong>网络综合管理系统</strong>
+      </div>
+    </div>
+    <nav class="nav">
+      <!-- 1. 总览（四宫格：总览页的多卡片布局） -->
+      <a class="nav-item active" data-page="home">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="3.4" width="7.2" height="7.2" rx="1.8"/><rect x="13.4" y="3.4" width="7.2" height="7.2" rx="1.8"/><rect x="3.4" y="13.4" width="7.2" height="7.2" rx="1.8"/><rect x="13.4" y="13.4" width="7.2" height="7.2" rx="1.8"/></svg></span><span class="label">总览</span>
+      </a>
+
+      <!-- 2. 设备监控：网络设备 + 服务器合并成一组（机架 + 指示灯） -->
+      <div class="nav-group collapsed" data-group="device">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="4.6" width="17.2" height="6" rx="2"/><rect x="3.4" y="13.4" width="17.2" height="6" rx="2"/><path d="M7 7.6h.01M7 16.4h.01"/></svg></span>
+          <span class="g-label">设备监控</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="dev-list">设备列表</a>
+          <a class="nav-item sub" data-page="dev-detail">设备详情</a>
+          <a class="nav-item sub" data-page="dev-templates">OID 配置</a>
+          <a class="nav-item sub" data-page="dev-conn">网络连通性</a>
+        </div>
+      </div>
+
+      <!-- 4. URL 审计（地球：上网行为与域名） -->
+      <div class="nav-group collapsed" data-group="url">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.4 12h17.2"/></svg></span>
+          <span class="g-label">URL 审计</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="dashboard">URL 概览</a>
+          <a class="nav-item sub" data-page="overview">用户汇总</a>
+          <a class="nav-item sub" data-page="records">访问明细</a>
+          <a class="nav-item sub" data-page="logs">实时日志</a>
+          <a class="nav-item sub" data-page="rules">黑白名单</a>
+          <a class="nav-item sub" data-page="domains">域名分析</a>
+          <a class="nav-item sub" data-page="skip">跳过名单</a>
+        </div>
+      </div>
+
+      <!-- 5. 网络设备配置管理：SSH 连设备、下发命令模板 / 白名单（终端窗口） -->
+      <div class="nav-group collapsed" data-group="nac">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.4"/><path d="M7.4 9.6l2.6 2.4-2.6 2.4M12.8 14.6h4"/></svg></span>
+          <span class="g-label">网络设备配置管理</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="nac-devices">设备列表</a>
+          <a class="nav-item sub" data-page="nac-remote">远程连接</a>
+          <a class="nav-item sub" data-page="nac-templates">命令模板</a>
+          <a class="nav-item sub" data-page="nac-records">执行记录</a>
+        </div>
+      </div>
+
+      <!-- 6. 网络访问控制：MAC 地址认证（盾牌 + 对勾：准入放行） -->
+      <div class="nav-group collapsed" data-group="nac-access">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7 2.6v5.7c0 4.2-2.8 7.4-7 9.3-4.2-1.9-7-5.1-7-9.3V5.8l7-2.6z"/><path d="M9.2 11.9l2 2 3.7-3.8"/></svg></span>
+          <span class="g-label">网络访问控制</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="nac-mac">MAC 地址认证</a>
+          <a class="nav-item sub" data-page="nac-portal">Portal 认证管理</a>
+        </div>
+      </div>
+
+      <!-- 7. 日志中心：独立于 URL 审计的 syslog 接收与日志查看（文档） -->
+      <div class="nav-group collapsed" data-group="logcenter">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.4" y="3.4" width="13.2" height="17.2" rx="2.2"/><path d="M8.8 8.6h6.4M8.8 12h6.4M8.8 15.4h3.8"/></svg></span>
+          <span class="g-label">日志中心</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="log-listeners">监听实例</a>
+          <a class="nav-item sub" data-page="log-detail">实例日志</a>
+        </div>
+      </div>
+
+      <!-- 8. 告警中心（铃铛：规则触发后的消息推送） -->
+      <div class="nav-group collapsed" data-group="alert">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 9.8a5.6 5.6 0 0111.2 0c0 3.2.7 5 1.5 6.1.4.5 0 1.2-.7 1.2H5.6c-.7 0-1.1-.7-.7-1.2.8-1.1 1.5-2.9 1.5-6.1z"/><path d="M10 19.9a2.2 2.2 0 004 0"/></svg></span>
+          <span class="g-label">告警中心</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="dev-alerts">告警规则</a>
+          <a class="nav-item sub" data-page="dev-records">告警记录</a>
+          <a class="nav-item sub" data-page="dev-notify">信息通知</a>
+        </div>
+      </div>
+
+      <!-- 9. 管理：系统配置 / 数据管理 / 监控设置合并成一页（齿轮） -->
+      <div class="nav-group collapsed" data-group="manage">
+        <div class="nav-group-head">
+          <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.9 1.9M17.3 17.3l1.9 1.9M19.2 4.8l-1.9 1.9M6.7 17.3l-1.9 1.9"/></svg></span>
+          <span class="g-label">管理</span>
+          <span class="caret">▼</span>
+        </div>
+        <div class="nav-group-body">
+          <a class="nav-item sub" data-page="manage">系统管理</a>
+          <a class="nav-item sub" data-page="tftp">TFTP 服务</a>
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="who">当前用户：<span id="current-user">-</span></div>
+      <div class="build-info" id="build-info" title="当前版本 / 服务器地址">
+        <div class="build-line">版本 <span id="build-version">--</span></div>
+        <div class="build-line">服务器 <span id="build-ip">--</span></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn">退出登录</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="crumb" id="page-crumb">总览</div>
+        <h2 id="page-title">总览</h2>
+      </div>
+    </header>
+
+    <div id="alert-box" class="alert hidden"></div>
+
+    <!-- ---------- 总览（首页仪表盘） ---------- -->
+    <section class="page" id="page-home">
+      <div class="hm-grid">
+        <!-- 进行中告警横幅：点「确认」或告警恢复之前一直挂在第一行上方 -->
+        <div class="hm-ongoing hidden" id="hm-ongoing">
+          <div class="ho-head">
+            <div class="ho-title"><i class="ho-dot"></i>正在进行的告警<span class="ho-num" id="hm-ongoing-count">0</span>条</div>
+            <span class="muted small">点「确认」后不再提示，告警恢复后自动消失</span>
+          </div>
+          <div class="ho-list" id="hm-ongoing-list"></div>
+        </div>
+
+        <!-- 卡片区：默认按行排（.hm-row），拖动过卡片后整块切成 12 列自由栅格（见 app.js 卡片布局） -->
+        <div class="hm-board" id="hm-board">
+        <!-- 第一行：系统运行状况 | 关键指标 -->
+        <div class="hm-row hm-row-top">
+          <div class="card hm-hero" data-hm-card="sys">
+            <div class="card-title">系统运行状况</div>
+            <div class="hm-sys">
+              <div class="hm-sys-time">
+                <div class="hm-clock" id="hm-clock">--</div>
+                <div class="muted small hm-hero-date" id="hm-date">--</div>
+                <div class="muted small hm-host" id="hm-host"></div>
+                <div class="hm-notify">
+                  <span class="muted small">告警方式</span>
+                  <span id="hm-notify">--</span>
+                </div>
+              </div>
+              <div class="hm-sys-chart">
+                <div class="hm-trend-head">
+                  <span class="muted small">CPU / 内存使用率 · 近 1 小时</span>
+                  <span class="hm-trend-key">
+                    <i class="k k-cpu"></i>CPU
+                    <i class="k k-mem"></i>内存
+                  </span>
+                </div>
+                <div class="hm-chart hm-chart-mini">
+                  <div class="hm-chart-y" id="hm-trend-y"><span>100%</span><span>50%</span><span>0%</span></div>
+                  <div class="hm-chart-plot">
+                    <div class="hm-chart-grid" aria-hidden="true"></div>
+                    <svg class="hm-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                      <polyline class="hm-line hm-line-cpu" id="hm-cpu-line" vector-effect="non-scaling-stroke" points="" />
+                      <polyline class="hm-line hm-line-mem" id="hm-mem-line" vector-effect="non-scaling-stroke" points="" />
+                    </svg>
+                    <div class="hm-spark-empty" id="hm-spark-empty">曲线正在积累，约 1 小时后显示完整趋势</div>
+                  </div>
+                </div>
+                <div class="hm-axis hm-axis-mini" id="hm-trend-axis">
+                  <span>-60 分</span><span>-30 分</span><span>现在</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 卡片底部：CPU / 内存 / 磁盘 / 网络四个小仪表盘 -->
+            <div class="hm-gauges">
+              <div class="hm-gauge" id="hm-gauge-cpu" data-tone="ok">
+                <div class="hg-ring">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="hg-track" cx="36" cy="36" r="30" />
+                    <circle class="hg-fill" cx="36" cy="36" r="30" id="hm-ring-cpu" style="stroke-dashoffset:188.5" />
+                  </svg>
+                  <div class="hg-mid"><b id="hm-cpu-value">--</b></div>
+                </div>
+                <div class="hg-label">CPU 利用率</div>
+                <div class="hg-foot" id="hm-cpu-foot">等待采样…</div>
+              </div>
+              <div class="hm-gauge" id="hm-gauge-mem" data-tone="ok">
+                <div class="hg-ring">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="hg-track" cx="36" cy="36" r="30" />
+                    <circle class="hg-fill" cx="36" cy="36" r="30" id="hm-ring-mem" style="stroke-dashoffset:188.5" />
+                  </svg>
+                  <div class="hg-mid"><b id="hm-mem-value">--</b></div>
+                </div>
+                <div class="hg-label">内存使用率</div>
+                <div class="hg-foot" id="hm-mem-foot">读不到内存信息</div>
+              </div>
+              <div class="hm-gauge" id="hm-gauge-disk" data-tone="ok">
+                <div class="hg-ring">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="hg-track" cx="36" cy="36" r="30" />
+                    <circle class="hg-fill" cx="36" cy="36" r="30" id="hm-ring-disk" style="stroke-dashoffset:188.5" />
+                  </svg>
+                  <div class="hg-mid"><b id="hm-disk-value">--</b></div>
+                </div>
+                <div class="hg-label" id="hm-disk-label">磁盘使用率</div>
+                <div class="hg-foot" id="hm-disk-foot">读不到磁盘信息</div>
+              </div>
+              <!-- 软件不在系统盘上时才有这一块（系统盘和软件盘是同一个盘就合并成上面那一块） -->
+              <div class="hm-gauge hidden" id="hm-gauge-disk2" data-tone="ok">
+                <div class="hg-ring">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="hg-track" cx="36" cy="36" r="30" />
+                    <circle class="hg-fill" cx="36" cy="36" r="30" id="hm-ring-disk2" style="stroke-dashoffset:188.5" />
+                  </svg>
+                  <div class="hg-mid"><b id="hm-disk2-value">--</b></div>
+                </div>
+                <div class="hg-label" id="hm-disk2-label">存储磁盘使用率</div>
+                <div class="hg-foot" id="hm-disk2-foot">读不到磁盘信息</div>
+              </div>
+              <div class="hm-gauge is-rate" id="hm-gauge-net" data-tone="slate">
+                <div class="hg-ring">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="hg-track" cx="36" cy="36" r="30" />
+                    <circle class="hg-fill" cx="36" cy="36" r="30" id="hm-ring-net" style="stroke-dashoffset:188.5" />
+                  </svg>
+                  <div class="hg-mid"><b id="hm-net-value">--</b></div>
+                </div>
+                <div class="hg-label">网络吞吐量</div>
+                <div class="hg-foot" id="hm-net-foot">等待采样…</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card hm-kpi-card" data-hm-card="kpi">
+            <div class="card-title">关键指标</div>
+            <div class="hm-minis">
+              <div class="hm-mini" data-tone="green" id="hm-mini-online-card">
+                <div class="m-label">在线设备</div>
+                <div class="m-value"><span id="hm-mini-online">--</span><i>台</i></div>
+                <div class="m-foot" id="hm-mini-online-foot">网络设备 -- · 服务器 --</div>
+              </div>
+              <div class="hm-mini" data-tone="slate" id="hm-mini-offline-card">
+                <div class="m-label">离线设备</div>
+                <div class="m-value"><span id="hm-mini-offline">--</span><i>台</i></div>
+                <div class="m-foot" id="hm-mini-offline-foot">--</div>
+              </div>
+              <div class="hm-mini" data-tone="amber" id="hm-mini-alert-card">
+                <div class="m-label">告警中</div>
+                <div class="m-value"><span id="hm-mini-alert">--</span><i>台</i></div>
+                <div class="m-foot" id="hm-mini-alert-foot">设备 -- · 服务器 --</div>
+              </div>
+              <div class="hm-mini" data-tone="red" id="hm-mini-illegal-card">
+                <div class="m-label">当日非法记录</div>
+                <div class="m-value"><span id="hm-mini-illegal">--</span><i>条</i></div>
+                <div class="m-foot" id="hm-mini-illegal-foot">库中累计 -- 条</div>
+              </div>
+              <div class="hm-mini" data-tone="blue" id="hm-mini-listen-card">
+                <div class="m-label">正在监听日志实例</div>
+                <div class="m-value"><span id="hm-mini-listen">--</span><i>个</i></div>
+                <div class="m-foot" id="hm-mini-listen-foot">共配置 -- 个</div>
+              </div>
+              <div class="hm-mini" data-tone="violet" id="hm-mini-alerts-day-card">
+                <div class="m-label">当日告警数</div>
+                <div class="m-value"><span id="hm-mini-alerts-day">--</span><i>条</i></div>
+                <div class="m-foot" id="hm-mini-alerts-day-foot">近 24 小时 -- 条</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二行：服务器监控 | 网络设备监控（两张卡片高度收在「系统运行状况」之下，见 style.css .hm-row-mon） -->
+        <div class="hm-row hm-row-mon">
+          <div class="card" data-hm-card="srv">
+            <div class="card-title">服务器监控</div>
+            <div class="hm-sums">
+              <div class="hm-sum is-ok">
+                <div class="s-label">在线服务器</div>
+                <div class="s-value"><span id="hm-srv-online">--</span><i>台</i></div>
+              </div>
+              <div class="hm-sum is-muted">
+                <div class="s-label">离线服务器</div>
+                <div class="s-value"><span id="hm-srv-offline">--</span><i>台</i></div>
+              </div>
+              <div class="hm-sum is-warn">
+                <div class="s-label">告警中</div>
+                <div class="s-value"><span id="hm-srv-alerting">--</span><i>台</i></div>
+              </div>
+            </div>
+
+            <div class="hm-scroll hm-scroll-tall" id="hm-srv-scroll">
+              <table class="table compact">
+                <thead>
+                  <tr><th>服务器名称</th><th>IP 地址</th><th class="num">CPU 利用率</th><th class="num">内存利用率</th><th>磁盘利用率</th><th>状态</th></tr>
+                </thead>
+                <tbody id="hm-servers">
+                  <tr><td class="empty" colspan="6">暂无服务器</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pager" id="hm-srv-pager"></div>
+          </div>
+
+          <div class="card" data-hm-card="dev">
+            <div class="card-title">网络设备监控</div>
+            <div class="hm-sums">
+              <div class="hm-sum is-ok">
+                <div class="s-label">在线设备</div>
+                <div class="s-value"><span id="hm-online">--</span><i>台</i></div>
+              </div>
+              <div class="hm-sum is-muted">
+                <div class="s-label">离线设备</div>
+                <div class="s-value"><span id="hm-offline">--</span><i>台</i></div>
+              </div>
+              <div class="hm-sum is-warn">
+                <div class="s-label">告警中</div>
+                <div class="s-value"><span id="hm-alerting">--</span><i>台</i></div>
+              </div>
+            </div>
+
+            <div class="hm-scroll hm-scroll-tall" id="hm-dev-scroll">
+              <table class="table compact">
+                <thead>
+                  <tr><th>设备名称</th><th>IP 地址</th><th>运行时长</th><th class="num">CPU 利用率</th><th class="num">内存利用率</th><th>状态</th></tr>
+                </thead>
+                <tbody id="hm-devices">
+                  <tr><td class="empty" colspan="6">暂无设备</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pager" id="hm-dev-pager"></div>
+          </div>
+        </div>
+
+        <!-- 第三行：URL 审计 | 正在监听的日志实例 -->
+        <div class="hm-row">
+          <div class="card" data-hm-card="audit">
+            <div class="card-head">
+              <div class="card-title">URL 审计</div>
+              <span class="badge black" id="hm-mode">--</span>
+            </div>
+            <div class="hm-sums">
+              <div class="hm-sum">
+                <div class="s-label">当日接收日志</div>
+                <div class="s-value" id="hm-received">--</div>
+              </div>
+              <div class="hm-sum is-danger">
+                <div class="s-label">当日非法记录</div>
+                <div class="s-value" id="hm-illegal">--</div>
+              </div>
+            </div>
+            <div class="hm-sub-head">今日非法访问最多的源 IP</div>
+            <div class="hm-scroll">
+              <table class="table compact">
+                <thead>
+                  <tr><th>源 IP</th><th class="num">非法次数</th><th>最近访问</th></tr>
+                </thead>
+                <tbody id="hm-top-ips">
+                  <tr><td class="empty" colspan="3">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" data-hm-card="listener">
+            <div class="card-head">
+              <div class="card-title">正在监听的日志实例</div>
+              <span class="badge" id="hm-log-state">--</span>
+            </div>
+            <div class="hm-sums">
+              <div class="hm-sum is-ok">
+                <div class="s-label">监听中</div>
+                <div class="s-value"><span id="hm-log-listening">--</span><i>个</i></div>
+              </div>
+              <div class="hm-sum is-muted">
+                <div class="s-label">未监听 / 已停用</div>
+                <div class="s-value"><span id="hm-log-idle">--</span><i>个</i></div>
+              </div>
+              <div class="hm-sum">
+                <div class="s-label">日志明细</div>
+                <div class="s-value"><span id="hm-log-records">--</span><i>条</i></div>
+              </div>
+            </div>
+            <div class="hm-scroll">
+              <table class="table compact">
+                <thead>
+                  <tr><th>实例名称</th><th>监听地址</th><th class="num">已接收</th><th class="num">明细</th><th>最近日志</th><th>状态</th></tr>
+                </thead>
+                <tbody id="hm-listeners">
+                  <tr><td class="empty" colspan="6">暂无监听实例</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第四行：告警信息（网络设备 + 服务器合并，最近 24 小时） -->
+        <div class="hm-row hm-row-1">
+          <div class="card" data-hm-card="alerts">
+            <div class="card-head">
+              <div class="card-title">告警信息</div>
+              <div class="head-actions">
+                <span class="muted small" id="hm-alert-meta">最近 24 小时 --</span>
+                <span class="pager" id="hm-alert-pager" style="margin-top:0"></span>
+              </div>
+            </div>
+            <div class="hm-scroll" id="hm-alert-scroll">
+              <table class="table compact" id="hm-alert-table">
+                <thead>
+                  <tr><th>级别</th><th>类型</th><th>名称</th><th>告警内容</th><th>状态</th><th class="num">时间</th></tr>
+                </thead>
+                <tbody id="hm-alerts"></tbody>
+              </table>
+            </div>
+            <div class="empty hidden" id="hm-alert-empty">当前没有告警</div>
+          </div>
+        </div>
+
+        <!-- 第五行：每日非法记录趋势 -->
+        <div class="hm-row hm-row-1">
+          <div class="card" data-hm-card="daily">
+            <div class="card-head">
+              <div class="card-title">每日非法记录趋势</div>
+              <div class="muted small" id="hm-daily-meta">--</div>
+            </div>
+            <div class="hm-chart" id="hm-daily-chart">
+              <div class="hm-chart-y" id="hm-chart-y"><span>--</span><span>--</span><span>0</span></div>
+              <div class="hm-chart-plot">
+                <div class="hm-chart-grid" aria-hidden="true"></div>
+                <svg class="hm-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="hm-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#3b82f6" stop-opacity=".30" />
+                      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <polygon class="hm-area" id="hm-area" points="0,100 100,100" />
+                  <polyline class="hm-line" id="hm-line" vector-effect="non-scaling-stroke" points="" />
+                </svg>
+                <div class="hm-dots" id="hm-dots"></div>
+              </div>
+            </div>
+            <div class="hm-axis" id="hm-axis"></div>
+          </div>
+        </div>
+
+        <!-- 自定义卡片（管理卡片里新增的，按添加顺序排在这一行） -->
+        <div class="hm-row" id="hm-custom-wrap"></div>
+        </div>
+        <!-- /hm-board -->
+      </div>
+
+      <!-- 卡片管理的入口：放在整页最后一个卡片之后，页面右下角 -->
+      <div class="hm-manage-bar">
+        <button class="btn btn-sm" id="hm-manage-btn" type="button">管理卡片</button>
+      </div>
+    </section>
+
+    <!-- ---------- URL 概览 ---------- -->
+    <section class="page hidden" id="page-dashboard">
+      <div class="cards">
+        <div class="card stat" data-tone="blue">
+          <div class="stat-label">当日接收日志</div>
+          <div class="stat-value" id="s-received-today">0</div>
+          <div class="stat-foot" id="s-receiver">-</div>
+        </div>
+        <div class="card stat" data-tone="red">
+          <div class="stat-label">当日非法记录</div>
+          <div class="stat-value danger" id="s-illegal-today">0</div>
+          <div class="stat-foot" id="s-illegal-total">库中累计 0 条</div>
+        </div>
+        <div class="card stat" data-tone="green">
+          <div class="stat-label">当日判定合法</div>
+          <div class="stat-value ok" id="s-legal-today">0</div>
+          <div class="stat-foot">未命中黑名单 / 命中白名单</div>
+        </div>
+        <div class="card stat" data-tone="slate">
+          <div class="stat-label">当日跳过过滤</div>
+          <div class="stat-value muted" id="s-skipped-today">0</div>
+          <div class="stat-foot">命中跳过名单，未参与判定</div>
+        </div>
+        <div class="card stat" data-tone="slate">
+          <div class="stat-label">当日非 URL 日志</div>
+          <div class="stat-value muted" id="s-other-today">0</div>
+          <div class="stat-foot">防火墙发来的其它模块日志，正常忽略</div>
+        </div>
+      </div>
+
+      <div class="grid-2 even">
+        <div class="card">
+          <div class="card-title">运行状态</div>
+          <div class="dash-split">
+            <table class="kv">
+              <tr><th>当前模式</th><td id="d-mode">-</td></tr>
+              <tr><th>日志接收</th><td id="d-receiver">-</td></tr>
+              <tr><th>网页服务</th><td id="d-web">-</td></tr>
+              <tr><th>黑名单规则</th><td id="d-black">0 条</td></tr>
+              <tr><th>白名单规则</th><td id="d-white">0 条</td></tr>
+              <tr><th>跳过名单</th><td id="d-skip">-</td></tr>
+              <tr><th>当日非 URL 日志</th><td id="d-other">0 条（防火墙发来的其它模块日志）</td></tr>
+              <tr><th>当日取不到域名</th><td id="d-nodomain">0 条（有 URL 字段但解析不出域名，需要关注）</td></tr>
+            </table>
+            <div class="recv-block">
+              <div class="recv-head">
+                <span class="recv-title">日志接收端口（UDP）</span>
+                <button class="btn btn-sm" id="recv-add">添加端口</button>
+              </div>
+              <div id="recv-rows"></div>
+              <div class="recv-msg" id="recv-msg"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">非法访问最多的二级域名 TOP 10</div>
+            <span class="muted small">已合并二级域名 · 仅当天</span>
+          </div>
+          <div class="bars" id="top-domain-bars"></div>
+          <div class="chart-empty hidden" id="top-domain-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5" /><path d="M4 19h16" /><path d="M7.6 15.2l3.3-3.8 2.8 2.3 3.7-5.3" /></svg>
+            <span>还没有非法访问记录</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">每日非法记录趋势</div>
+          <div class="head-actions">
+            <select id="daily-range">
+              <option value="7">最近 7 天</option>
+              <option value="14" selected>最近 14 天</option>
+              <option value="30">最近 30 天</option>
+            </select>
+            <span class="chart-summary" id="daily-summary">-</span>
+          </div>
+        </div>
+        <div id="daily-chart" class="chart-box"></div>
+      </div>
+
+    </section>
+
+    <!-- ---------- 用户汇总 ---------- -->
+    <section class="page hidden" id="page-overview">
+      <div class="card">
+        <div class="filters">
+          <label class="field inline"><span>统计日期</span><input type="text" id="ov-day" readonly /></label>
+          <label class="field inline"><span>用户</span>
+            <input type="text" id="ov-user" list="user-options" placeholder="UserName，支持包含匹配" />
+            <datalist id="user-options"></datalist>
+          </label>
+          <label class="field inline"><span>IP</span>
+            <input type="text" id="ov-ip" list="ip-options" placeholder="如 10.20.100.193" />
+            <datalist id="ip-options"></datalist>
+          </label>
+          <label class="field inline"><span>MAC</span>
+            <input type="text" id="ov-mac" list="mac-options" placeholder="如 bc:22:47:7e:65:cf" />
+            <datalist id="mac-options"></datalist>
+          </label>
+          <label class="field inline"><span>域名包含</span><input type="text" id="ov-domain" placeholder="如 feilian" /></label>
+          <div class="filter-actions">
+            <button class="btn btn-primary btn-sm" id="ov-search">查询</button>
+            <button class="btn btn-sm" id="ov-reset">重置</button>
+            <button class="btn btn-sm" id="ov-export">导出 CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">按用户（UserName）汇总非法访问 <span class="muted small">（当天数据，每 5 秒自动刷新）</span></div>
+          <div class="muted" id="ov-count">共 0 个用户</div>
+        </div>
+        <table class="table" id="overview-table">
+          <thead>
+            <tr>
+              <th>用户（UserName）</th>
+              <th>姓名</th>
+              <th>源 IP</th>
+              <th>关联 MAC</th>
+              <th class="num">非法次数</th>
+              <th class="num">涉及域名数</th>
+              <th>最近访问时间</th>
+              <th>首次访问时间</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty hidden" id="ov-empty">没有符合条件的记录</div>
+        <div class="pager" id="ov-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 访问明细 ---------- -->
+    <section class="page hidden" id="page-records">
+      <div class="card">
+        <div class="filters">
+          <label class="field inline"><span>访问日期</span><input type="text" id="rc-day" readonly /></label>
+          <label class="field inline"><span>用户</span>
+            <input type="text" id="rc-user" list="user-options" placeholder="UserName，支持包含匹配" />
+          </label>
+          <label class="field inline"><span>IP</span><input type="text" id="rc-ip" placeholder="精确匹配" /></label>
+          <label class="field inline"><span>MAC</span><input type="text" id="rc-mac" placeholder="精确匹配" /></label>
+          <label class="field inline"><span>域名包含</span><input type="text" id="rc-domain" /></label>
+          <label class="field inline"><span>来源防火墙</span>
+            <input type="text" id="rc-firewall" list="fw-options" placeholder="如 FW2 或 10.20.0.3" />
+            <datalist id="fw-options"></datalist>
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-primary btn-sm" id="rc-search">查询</button>
+            <button class="btn btn-sm" id="rc-reset">重置</button>
+            <button class="btn btn-sm" id="rc-export">导出 CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title" id="rc-title">非法访问明细</div>
+          <div class="muted" id="rc-count">共 0 条</div>
+        </div>
+        <table class="table" id="records-table">
+          <thead>
+            <tr>
+              <th>访问时间</th>
+              <th>用户（UserName）</th>
+              <th>姓名</th>
+              <th>源 IP</th>
+              <th>源 MAC</th>
+              <th>来源防火墙</th>
+              <th>域名</th>
+              <th>应用</th>
+              <th>动作</th>
+              <th>命中规则</th>
+              <th>URL 分类</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty hidden" id="rc-empty">没有符合条件的记录</div>
+        <div class="pager" id="rc-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 实时日志 ---------- -->
+    <section class="page hidden" id="page-logs">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">服务端最近收到的日志</div>
+          <div class="filter-actions">
+            <label class="field inline"><span>用户</span>
+              <input type="text" id="logs-user" list="user-options" placeholder="按 UserName 过滤" />
+            </label>
+            <label class="field inline" style="flex-direction:row;align-items:center;gap:6px">
+              <input type="checkbox" id="logs-auto" checked style="width:auto" />
+              <span style="margin:0">自动刷新（5 秒）</span>
+            </label>
+            <button class="btn btn-sm" id="logs-refresh">刷新</button>
+          </div>
+        </div>
+        <div class="muted small">
+          这里显示服务端内存里的最近日志，<b>包含被判为“忽略”的</b>。如果某条显示“未取到域名”，
+          点右边的「原始报文」就能看到服务端实际收到的那一行内容，方便判断是防火墙发的日志不对，还是解析字段需要调整。
+        </div>
+        <table class="table" id="logs-table">
+          <thead>
+            <tr>
+              <th>接收时间</th>
+              <th>访问时间</th>
+              <th>用户（UserName）</th>
+              <th>姓名</th>
+              <th>源 IP</th>
+              <th>源 MAC</th>
+              <th>来源防火墙</th>
+              <th>域名</th>
+              <th>判定</th>
+              <th>说明</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty hidden" id="logs-empty">还没有收到任何日志。请确认防火墙的 syslog 目标地址和端口是否正确。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">解析测试</div>
+        <div class="muted small">
+          把防火墙里的一条日志整行粘进来，看看服务端能解析出什么。用来确认字段有没有对上，
+          不用等真实流量。
+        </div>
+        <textarea id="parse-input" rows="5"
+          placeholder="把一整行 syslog 报文粘贴到这里（从优先级尖括号或时间戳开始，到 Action(1053)=... 结束）"></textarea>
+        <div style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="parse-btn">解析</button>
+          <span class="muted" id="parse-msg"></span>
+        </div>
+        <table class="kv" id="parse-result"></table>
+      </div>
+    </section>
+
+    <!-- ---------- 黑白名单 ---------- -->
+    <section class="page hidden" id="page-rules">
+      <div class="card mode-card">
+        <div class="card-title">判定模式（黑名单 / 白名单 二选一）</div>
+        <div class="mode-switch">
+          <label class="radio"><input type="radio" name="mode" value="blacklist" /> <span>黑名单模式</span>
+            <em>命中黑名单的域名 → 记录为非法</em></label>
+          <label class="radio"><input type="radio" name="mode" value="whitelist" /> <span>白名单模式</span>
+            <em>不在白名单中的域名 → 记录为非法</em></label>
+        </div>
+        <div class="muted small">
+          提示：只匹配域名。<b>直接输入域名即可</b>，系统会自动在前后补 <code>*</code>（按“包含”匹配）——
+          输入 <code>douyin.com</code> 等同于 <code>*douyin.com*</code>，可命中 <code>www.douyin.com</code>、
+          <code>p3-webcast.douyinpic.com</code>。也可以自己写通配，如 <code>*.dcarlife.com</code>（已带 <code>*</code> 的不会被重复添加）。
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">黑名单规则</div>
+            <div class="head-actions">
+              <span class="muted" id="black-count">0 条</span>
+              <button class="btn btn-sm" id="black-delete-selected">删除选中</button>
+            </div>
+          </div>
+          <div class="rule-add">
+            <input type="text" id="black-pattern" placeholder="输入域名即可，如 douyin.com" />
+            <input type="text" id="black-remark" placeholder="备注（可选）" />
+            <button class="btn btn-primary btn-sm" id="black-add">添加</button>
+          </div>
+          <button class="btn btn-sm" id="black-bulk-toggle">批量导入</button>
+          <div class="bulk hidden" id="black-bulk">
+            <textarea id="black-bulk-text" rows="5" placeholder="每行一条，可用 # 开头写注释"></textarea>
+            <button class="btn btn-primary btn-sm" id="black-bulk-import">导入</button>
+          </div>
+          <table class="table compact" id="black-table">
+            <thead>
+              <tr>
+                <th class="pick"><input type="checkbox" id="black-check-all" title="全选" /></th>
+                <th>规则</th><th>备注</th><th>状态</th><th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty hidden" id="black-empty">还没有黑名单规则</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">白名单规则</div>
+            <div class="head-actions">
+              <span class="muted" id="white-count">0 条</span>
+              <button class="btn btn-sm" id="white-delete-selected">删除选中</button>
+            </div>
+          </div>
+          <div class="rule-add">
+            <input type="text" id="white-pattern" placeholder="输入域名即可，如 company.com" />
+            <input type="text" id="white-remark" placeholder="备注（可选）" />
+            <button class="btn btn-primary btn-sm" id="white-add">添加</button>
+          </div>
+          <button class="btn btn-sm" id="white-bulk-toggle">批量导入</button>
+          <div class="bulk hidden" id="white-bulk">
+            <textarea id="white-bulk-text" rows="5" placeholder="每行一条，可用 # 开头写注释"></textarea>
+            <button class="btn btn-primary btn-sm" id="white-bulk-import">导入</button>
+          </div>
+          <table class="table compact" id="white-table">
+            <thead>
+              <tr>
+                <th class="pick"><input type="checkbox" id="white-check-all" title="全选" /></th>
+                <th>规则</th><th>备注</th><th>状态</th><th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty hidden" id="white-empty">还没有白名单规则</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 域名分析：域名库累计 + AI 打标签 + 批量加白/定级 ---------- -->
+    <section class="page hidden" id="page-domains">
+      <div id="msg-domains"></div>
+
+      <div class="card dm-card">
+        <div class="card-head">
+          <div class="card-title">域名库</div>
+          <div class="head-actions">
+            <span class="muted" id="dm-summary">—</span>
+          </div>
+        </div>
+
+        <div class="dm-filters">
+          <label class="dm-field dm-field-wide">
+            <span>域名</span>
+            <input type="text" id="dm-q" placeholder="输入根域名关键字，如 douyin" />
+          </label>
+          <label class="dm-field">
+            <span>标签</span>
+            <select id="dm-tag"><option value="">全部标签</option></select>
+          </label>
+          <label class="dm-field">
+            <span>风险等级（含 AI）</span>
+            <select id="dm-risk">
+              <option value="">全部等级</option>
+              <option value="none">未定级（人工和 AI 都没给）</option>
+              <option value="low">低风险</option>
+              <option value="mid">中风险</option>
+              <option value="high">高风险</option>
+            </select>
+          </label>
+          <label class="dm-field">
+            <span>状态</span>
+            <select id="dm-state">
+              <option value="">全部域名</option>
+              <option value="unwhite">未加白</option>
+              <option value="white">已加白</option>
+              <option value="unlabeled">未分析</option>
+              <option value="suggested">有 AI 建议待确认</option>
+            </select>
+          </label>
+          <div class="dm-actions">
+            <button class="btn btn-primary btn-sm" id="dm-search">查询</button>
+            <button class="btn btn-sm" id="dm-reset">重置</button>
+            <button class="btn btn-sm" id="dm-export"
+                    title="按当前筛选条件导出域名库">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="dm-toolbar">
+          <button class="btn btn-sm" id="dm-analyze-all"
+                  title="把域名库里还没打标、也不在白名单里的域名全部跑一遍">分析所有域名</button>
+          <button class="btn btn-sm" id="dm-analyze-top">分析未打标的 Top 100</button>
+          <button class="btn btn-sm" id="dm-analyze-picked">AI 分析所选</button>
+          <span class="muted small" id="dm-progress"></span>
+        </div>
+        <div class="muted small" id="dm-auto-status"></div>
+
+        <div class="dm-bulk hidden" id="dm-bulk-bar">
+          <span class="muted">已选 <b id="dm-picked-count">0</b> 个</span>
+          <button class="btn btn-sm" id="dm-whitelist">加入白名单</button>
+          <button class="btn btn-sm" id="dm-add-tags">加标签</button>
+          <button class="btn btn-sm" id="dm-risk-low">标低风险</button>
+          <button class="btn btn-sm" id="dm-risk-mid">标中风险</button>
+          <button class="btn btn-sm" id="dm-risk-high">标高风险</button>
+          <button class="btn btn-sm" id="dm-risk-clear">清除等级</button>
+        </div>
+
+        <div class="dm-table-wrap" id="dm-table-wrap">
+          <table class="table compact" id="dm-table">
+            <thead>
+              <tr>
+                <th class="pick"><input type="checkbox" id="dm-check-all" title="全选本页" /></th>
+                <th>根域名</th>
+                <th>AI 标签</th>
+                <th>域名信息</th>
+                <th>AI 建议</th>
+                <th>风险等级</th>
+                <th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty hidden" id="dm-empty">
+            域名库还是空的。等有访问日志进来后会自动累计；要试 AI 分析，先在系统管理页配置好接口。
+          </div>
+        </div>
+        <div class="pager" id="dm-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 跳过名单 ---------- -->
+    <!-- 用户（UserName）类型没有格式校验，只按内容完全匹配（忽略大小写） -->
+    <section class="page hidden" id="page-skip">
+      <div class="card">
+        <div class="card-title">跳过过滤名单</div>
+        <div class="muted small">名单中的设备（IP / MAC / 网段）、用户（UserName）或「姓名 + 域名」组合完全不做判定、不产生记录，优先级高于黑白名单。用户按名称完全匹配、不区分大小写；姓名 + 域名按访问的域名及其子域匹配，可设置生效小时数或永久。</div>
+        <div class="skip-add">
+          <select id="skip-type">
+            <option value="ip">单个 IP</option>
+            <option value="mac">单个 MAC</option>
+            <option value="cidr">IP 网段</option>
+            <option value="user">用户名（UserName）</option>
+            <option value="user_domain">姓名 + 域名</option>
+          </select>
+          <input type="text" id="skip-value" placeholder="如 10.20.100.193 / bc-22-47-7e-65-cf / 10.20.100.0/24 / zhangsan" />
+          <div class="skip-pair hidden" id="skip-pair">
+            <input type="text" id="skip-name" placeholder="姓名 / UserName" />
+            <input type="text" id="skip-domain" placeholder="域名，如 hide.me" />
+            <span class="skip-dur-box">
+              <label class="skip-dur"><input type="number" id="skip-hours" min="1" step="1" placeholder="24" /> 小时</label>
+              <label class="skip-dur"><input type="checkbox" id="skip-permanent" checked /> 永久有效</label>
+            </span>
+          </div>
+          <div class="skip-actions">
+            <input type="text" id="skip-remark" placeholder="备注（可选）" />
+            <button class="btn btn-primary btn-sm" id="skip-add">添加</button>
+            <button class="btn btn-sm" id="skip-bulk-toggle">批量导入</button>
+          </div>
+        </div>
+        <div class="bulk hidden" id="skip-bulk">
+          <textarea id="skip-bulk-text" rows="5" placeholder="每行一条，类型按上面的下拉选择"></textarea>
+          <button class="btn btn-primary btn-sm" id="skip-bulk-import">导入</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">名单内容</div>
+          <div class="muted" id="skip-count">0 条</div>
+        </div>
+        <table class="table" id="skip-table">
+          <thead><tr><th>类型</th><th>内容</th><th>备注</th><th>有效期</th><th>状态</th><th class="num">操作</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty hidden" id="skip-empty">名单为空</div>
+      </div>
+    </section>
+
+    <!-- ---------- 管理：系统配置 + 数据管理 + 监控设置（合并成一页） ---------- -->
+    <section class="page hidden" id="page-manage">
+      <div id="msg-manage"></div>
+      <div id="msg-data"></div>
+      <div id="msg-dev-settings"></div>
+
+      <div class="sec-head">系统配置</div>
+
+      <div class="card">
+        <div class="card-title">网页服务</div>
+          <div class="muted small">局域网内其它电脑通过这个地址访问本网页端。修改后需要重启程序生效。</div>
+          <div class="grid-3">
+            <label class="field"><span>监听地址</span><input type="text" id="cfg-web-ip" /></label>
+            <label class="field"><span>端口</span><input type="number" id="cfg-web-port" min="1" max="65535" /></label>
+          </div>
+
+          <div class="card-title" style="margin-top:18px">HTTPS 加密传输</div>
+          <label class="ck" style="margin-bottom:10px">
+            <input type="checkbox" id="cfg-web-https" /> 启用 HTTPS（登录密码与会话不再明文传输）
+            <span id="cfg-web-https-state" class="muted small"></span>
+          </label>
+          <div class="grid-3">
+            <label class="field"><span>HTTPS 端口</span><input type="number" id="cfg-web-https-port" min="1" max="65535" /></label>
+            <label class="field"><span>证书文件</span><input type="text" id="cfg-web-cert" placeholder="certs\server.crt（相对程序目录）" /></label>
+            <label class="field"><span>私钥文件</span><input type="text" id="cfg-web-key" placeholder="certs\server.key（相对程序目录）" /></label>
+          </div>
+          <button class="btn btn-sm" id="cfg-web-cert-gen">生成自签证书</button>
+          <span class="muted" id="cfg-web-cert-msg"></span>
+          <div class="muted small" style="margin-top:10px">
+            自签证书不需要花钱，但浏览器第一次访问会提示「不受信任」，点高级 → 继续前往即可；
+            想彻底去掉提示，把 <span class="mono">certs\server.crt</span> 导入到访问端电脑的
+            「受信任的根证书颁发机构」里。证书会自动覆盖本机主机名和所有本机 IP，
+            有效期 397 天（Chrome 不接受更长的自签证书），到期后重新生成即可。<br />
+            启用后，上面那个端口只负责把请求跳转到 HTTPS，老书签和二维码不会失效；
+            证书有问题时会自动退回明文，网页端不会因此打不开。
+          </div>
+
+          <div style="margin-top:16px">
+            <button class="btn btn-primary" id="cfg-save">保存配置</button>
+            <span class="muted" id="cfg-msg"></span>
+          </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">修改登录密码</div>
+        <div class="grid-3">
+          <label class="field"><span>原密码</span><input type="password" id="pwd-old" autocomplete="current-password" /></label>
+          <label class="field"><span>新密码（至少 6 位）</span><input type="password" id="pwd-new" autocomplete="new-password" /></label>
+          <label class="field"><span>确认新密码</span><input type="password" id="pwd-confirm" autocomplete="new-password" /></label>
+        </div>
+        <button class="btn btn-primary" id="pwd-save">修改密码</button>
+        <span class="muted" id="pwd-msg"></span>
+        <div class="muted small" style="margin-top:10px" id="pwd-reset-hint">
+          忘记密码也没关系：到服务端电脑上打开图形界面，在「网页端登录账号」一栏可以直接重置账号和密码，
+          不需要输入原密码。重置后所有已登录的网页端会立即掉线。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">AI 域名分析</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" id="ai-test">测试连接</button>
+            <button class="btn btn-primary btn-sm" id="ai-save">保存配置</button>
+          </div>
+        </div>
+        <div class="muted small">
+          用于「URL 审计 → 域名分析」：给未加白域名自动打标签、给出风险建议。
+          按 OpenAI 兼容接口填：DeepSeek 填 <code>https://api.deepseek.com/v1</code>，通义千问兼容模式填
+          <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>，自建 one-api / vLLM 填自己的地址（结尾到 <code>/v1</code>）。
+        </div>
+        <label class="ck" style="margin:12px 0">
+          <input type="checkbox" id="ai-enabled" />
+          <span>启用域名分析（关掉后不再自动调用，手动点「AI 分析」仍可用，已打好的标签照旧保留）</span>
+        </label>
+        <label class="ck" style="margin:0 0 12px">
+          <input type="checkbox" id="ai-auto-daily" />
+          <span>每天自动分析一次还没分析过的域名（跨天后几分钟内执行，单次最多 500 个）</span>
+        </label>
+        <div class="grid-3">
+          <label class="field"><span>接口地址</span>
+            <input type="text" id="ai-base-url" placeholder="https://api.deepseek.com/v1" />
+          </label>
+          <label class="field"><span>模型</span>
+            <input type="text" id="ai-model" placeholder="deepseek-chat" />
+          </label>
+          <label class="field"><span>API Key</span>
+            <input type="password" id="ai-api-key" autocomplete="new-password" placeholder="留空表示不修改" />
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field"><span>超时（秒）</span>
+            <input type="number" id="ai-timeout" min="10" max="180" />
+          </label>
+          <label class="field"><span>每批域名数（5-20）</span>
+            <input type="number" id="ai-batch" min="5" max="20" />
+          </label>
+          <div class="field"><span>当前 Key</span>
+            <div class="muted" style="display:flex;align-items:center;gap:8px">
+              <span id="ai-key-hint">-</span>
+              <button class="btn btn-sm" id="ai-clear-key" title="清空已保存的 API Key">清空</button>
+            </div>
+          </div>
+        </div>
+        <span class="muted small" id="ai-msg"></span>
+      </div>
+
+      <div class="sec-head">数据管理</div>
+
+      <div class="card">
+        <div class="card-title">数据保留说明</div>
+        <div class="muted small">
+          非法 URL 明细只保留<b>当天</b>，查询全部在内存中完成；每天 00:00 自动把当天数据
+          归档成 CSV 文件（<code>data\illegal\illegal_url_日期.csv</code>），
+          同一用户同一 URL 只保留首次访问时间与访问次数。历史数据只能查看这些 CSV 文件，
+          不在页面中清理。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">数据概况</div>
+        <table class="kv">
+          <tr><th>历史累计非法记录</th><td id="dt-illegal">0 条</td></tr>
+          <tr><th>当日数据存放</th><td>内存数据库（查询实时）+ <code>audit_today.db</code> 冷备（每 2 秒落盘，重启自动恢复）</td></tr>
+          <tr><th>数据文件位置</th><td id="dt-path">-</td></tr>
+          <tr><th>历史数据</th><td>每天 00:00 归档为 CSV，保存在 <code>data\illegal\</code> 下，同一用户同一 URL 只留首次访问时间与访问次数。</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">历史归档文件</div>
+          <div class="head-actions">
+            <span class="muted small" id="dt-arch-range"></span>
+            <button class="btn btn-sm" id="dt-arch-refresh">刷新</button>
+          </div>
+        </div>
+        <div class="muted small">
+          每天 00:00 把当天的明细归档成一个 CSV，点「下载」直接取走；文件同时保存在
+          <code id="dt-arch-dir">data\illegal\</code> 目录下。这里默认只列<b>最近 7 天</b>，
+          更早的在下方翻页查看。
+        </div>
+        <div class="table-wrap" style="margin-top:10px">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th class="nowrap">日期</th>
+                <th>文件</th>
+                <th class="num">大小</th>
+                <th class="nowrap">生成时间</th>
+                <th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody id="dt-arch-body"></tbody>
+          </table>
+        </div>
+        <div class="empty hidden" id="dt-arch-empty">还没有归档文件（每天 00:00 自动生成）</div>
+        <div class="pager" id="dt-arch-pager"></div>
+
+        <div class="arch-report">
+          <div class="block-head">
+            <div class="block-title">URL 分析日志</div>
+            <div class="head-actions">
+              <span class="muted small" id="dt-report-range"></span>
+              <button class="btn btn-sm" id="dt-report-refresh">刷新</button>
+            </div>
+          </div>
+          <div class="report-range-form">
+            <label class="field inline"><span>开始日期</span>
+              <input type="date" id="dt-range-start" />
+            </label>
+            <label class="field inline"><span>结束日期</span>
+              <input type="date" id="dt-range-end" />
+            </label>
+            <button class="btn btn-primary btn-sm" id="dt-range-generate"
+                    title="按所选时间段汇总归档 CSV，生成 PDF 报告并下载（最多 31 天）">生成时间段报告</button>
+            <span class="muted small">最多 31 天，按需生成，不写入每日报告列表</span>
+          </div>
+          <div class="muted small">
+            按天把归档 CSV 和「域名分析」里的标签/说明汇总成 PDF：当日接收/非法记录、
+            最近 14 天趋势、TOP 10 非法访问域名，以及每个域名下的访问人明细
+            （每个域名带域名标签与域名信息，访问人只列前 10 人）。
+            每天 00:00 跨天归档后自动生成前一天的 PDF，无需手动生成；
+            要按时间段汇总分析，用上面的日期选择手动生成。
+            这里默认只列<b>最近 7 天</b>，更早的在下方翻页。
+          </div>
+          <div class="table-wrap" style="margin-top:10px">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th class="nowrap">日期</th>
+                  <th>文件</th>
+                  <th class="num">大小</th>
+                  <th class="nowrap">生成时间</th>
+                  <th class="num">操作</th>
+                </tr>
+              </thead>
+              <tbody id="dt-report-body"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="dt-report-empty">还没有可汇总的归档文件</div>
+          <div class="pager" id="dt-report-pager"></div>
+        </div>
+      </div>
+
+      <div class="sec-head">监控设置</div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">采集与告警参数</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="set-save">保存设置</button>
+          </div>
+        </div>
+        <div id="set-fields"></div>
+        <table class="kv">
+          <tr><th>SNMP 口令存储</th><td id="set-secret">-</td></tr>
+        </table>
+        <div class="block-hint">
+          钉钉 / 飞书机器人 Webhook 已移到「告警规则」页的「告警推送通道」中配置。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">采集运行状态</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="mon-start">启动采集</button>
+            <button class="btn btn-sm" data-act="mon-stop">停止采集</button>
+            <button class="btn btn-sm" data-act="mon-restart">重启采集</button>
+            <button class="btn btn-sm" data-act="mon-cleanup">清理过期采样</button>
+          </div>
+        </div>
+        <div class="kv-list" id="set-runtime"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 设备列表（网络设备 + 服务器合并成一页：第一行总览与正在告警，左侧分组选择，右侧按类型显示设备表） ---------- -->
+    <section class="page hidden" id="page-dev-list">
+      <div id="msg-dev-list"></div>
+      <div id="msg-srv-list"></div>
+
+      <!-- 第一行：设备总览（在线 / 离线 / 告警）+ 正在告警的消息，确认或恢复后消失 -->
+      <div class="card hub-top">
+        <div class="hub-stats">
+          <button type="button" class="hub-stat ok" id="hub-stat-online"
+                  data-act="hub-stat-filter" data-status="online" aria-pressed="false">
+            <span class="hs-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.4 12.4l2.5 2.5 4.7-5.2"/></svg>
+            </span>
+            <span class="hs-body">
+              <span class="hs-label">在线设备</span>
+              <span class="hs-value ok" id="hub-online">0</span>
+            </span>
+          </button>
+          <button type="button" class="hub-stat danger" id="hub-stat-offline"
+                  data-act="hub-stat-filter" data-status="offline" aria-pressed="false">
+            <span class="hs-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12h7"/></svg>
+            </span>
+            <span class="hs-body">
+              <span class="hs-label">离线设备</span>
+              <span class="hs-value danger" id="hub-offline">0</span>
+            </span>
+          </button>
+          <button type="button" class="hub-stat warn" id="hub-stat-alerts"
+                  data-act="hub-alert-more" title="去看告警记录">
+            <span class="hs-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2 8-2 8h16s-2-1.5-2-8"/><path d="M10.3 20.2a2 2 0 0 0 3.4 0"/></svg>
+            </span>
+            <span class="hs-body">
+              <span class="hs-label">告警设备</span>
+              <span class="hs-value warn" id="hub-alerts">0</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="hub-alert">
+          <div class="hub-alert-head">
+            <span class="hub-alert-title">正在告警</span>
+            <span class="muted small" id="hub-alert-sum">-</span>
+            <button class="btn btn-sm" data-act="hub-alert-more">查看告警记录</button>
+          </div>
+          <div class="hub-alert-list" id="hub-alert-list"></div>
+        </div>
+
+      </div>
+
+      <div class="hub-body">
+        <!-- 最左边一栏：设备分组选择卡片（网络设备 / 服务器各一套两级分组） -->
+        <aside class="card hub-groups">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2l1.8 2h8A2.5 2.5 0 0 1 21 9.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17z"/></svg>
+              设备分组
+            </div>
+            <button class="btn btn-sm" data-act="hub-group-manage">管理分组</button>
+          </div>
+          <div class="hub-group-list" id="hub-group-list"></div>
+        </aside>
+
+        <!-- 右侧：设备列表（网络设备 / 服务器两张表共用一个卡片，表按左边选的范围显示） -->
+        <div class="hub-main">
+          <div class="card" id="hub-list-card">
+            <div class="card-head">
+              <div class="card-title">设备列表</div>
+              <div class="head-actions">
+                <div class="muted" id="hub-list-count">共 0 台</div>
+                <button class="btn btn-sm" data-act="hub-export"
+                        title="导出网络设备（类别选「服务器」时导出服务器）">导出 CSV</button>
+                <button class="btn btn-sm" data-act="hub-refresh">刷新</button>
+                <button class="btn btn-primary btn-sm" data-act="hub-add">+ 添加设备</button>
+              </div>
+            </div>
+
+            <!-- 网络设备与服务器合成同一张表：一个筛选条 + 一张表，类别由筛选条或左边一栏选 -->
+            <div class="filters">
+              <label class="field inline grow"><span>搜索</span>
+                <input type="text" id="hub-keyword" placeholder="名称 / IP / 厂商 / 系统 / 分组 / 备注" />
+              </label>
+              <label class="field inline"><span>类别</span>
+                <select id="hub-kind-filter">
+                  <option value="all">全部</option>
+                  <option value="device">网络设备</option>
+                  <option value="server">服务器</option>
+                </select>
+              </label>
+              <label class="field inline"><span>状态</span>
+                <select id="hub-status-filter">
+                  <option value="">全部</option>
+                  <option value="online">在线</option>
+                  <option value="offline">离线</option>
+                  <option value="unknown">未知</option>
+                </select>
+              </label>
+              <label class="field inline" title="只对网络设备生效"><span>SNMP 版本</span>
+                <select id="hub-ver-filter">
+                  <option value="">全部版本</option>
+                  <option value="1">SNMP v1</option>
+                  <option value="2c">SNMP v2c</option>
+                  <option value="3">SNMP v3</option>
+                </select>
+              </label>
+              <label class="field inline"><span>排序</span>
+                <select id="hub-sort">
+                  <option value="">默认顺序</option>
+                  <option value="type">按类别</option>
+                  <option value="group">按分组</option>
+                  <option value="name">按名称</option>
+                  <option value="status">按状态</option>
+                </select>
+              </label>
+              <div class="filter-actions">
+                <button class="btn btn-sm" data-act="srv-ssh-wizard">SSH 安装向导</button>
+                <!-- 只在「网络设备」视图下露出来：勾选 + 拖动排序自定义表头 -->
+                <button class="btn btn-sm hidden" id="hub-head-custom" data-act="hub-head-cols"
+                  title="自定义设备表的表头：勾选要显示的列，拖动左侧手柄调整左右顺序">自定义表头</button>
+              </div>
+            </div>
+            <div class="hub-table-wrap">
+              <table class="table">
+                <!-- 表头按当前分组视图渲染：全部设备 / 全部网络设备 / 全部服务器 列不一样 -->
+                <thead id="hub-list-head"></thead>
+                <tbody id="hub-list-body"></tbody>
+              </table>
+            </div>
+            <div class="pager" id="hub-pager"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 设备详情（网络设备 / 服务器两个面板，按点进来的那一台切换） ---------- -->
+    <section class="page hidden" id="page-dev-detail">
+      <div id="msg-dev-detail"></div>
+      <div id="msg-srv-detail"></div>
+
+      <!-- 面板一：网络设备详情 -->
+      <div id="detail-device">
+        <div class="card">
+          <div class="detail-head">
+            <h2 id="detail-title">设备详情</h2>
+            <span class="badge" id="detail-status">未知</span>
+            <div class="spacer"></div>
+            <button class="btn btn-sm" data-act="detail-back">返回列表</button>
+            <button class="btn btn-primary btn-sm" data-act="detail-edit">编辑配置</button>
+            <button class="btn btn-sm" data-act="detail-poll">立即采集</button>
+            <button class="btn btn-sm danger" data-act="detail-del">删除设备</button>
+          </div>
+          <div class="grid-2">
+            <div class="kv-list" id="detail-info"></div>
+            <div class="kv-list" id="detail-info2"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">指标曲线</div>
+            <div class="head-actions">
+              <select id="series-metric"></select>
+              <select id="series-hours">
+                <option value="m1">最近 1 分钟（5 秒粒度）</option>
+                <option value="1">最近 1 小时</option>
+                <option value="6">最近 6 小时</option>
+                <option value="24">最近 24 小时</option>
+                <option value="72">最近 3 天</option>
+                <option value="168">最近 7 天</option>
+                <option value="720">最近 30 天</option>
+              </select>
+            </div>
+          </div>
+          <div id="series-chart"></div>
+          <div class="chart-foot" id="series-foot"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">监控指标</div>
+            <div class="head-actions">
+              <button class="btn btn-sm" data-act="metric-import-open">从模板导入</button>
+              <button class="btn btn-primary btn-sm" data-act="add-metric">+ 新增指标</button>
+            </div>
+          </div>
+          <!-- 列多，窗口窄的时候让表格自己在里面横向滚，别把「操作」列顶到屏幕外 -->
+          <div class="table-wrap">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th>指标名称</th>
+                <th>OID</th>
+                <th>来源</th>
+                <th>类型</th>
+                <th>单位换算</th>
+                <th>当前值</th>
+                <th>参与告警</th>
+                <th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody id="detail-metrics"></tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板二：服务器详情（原来独立的「服务器详情」页，现在并到设备详情里） -->
+      <div id="detail-server" class="hidden">
+        <div class="card">
+          <div class="detail-head">
+            <h2 id="srv-detail-title">服务器详情</h2>
+            <span class="badge" id="srv-detail-status">未知</span>
+            <div class="spacer"></div>
+            <button class="btn btn-sm" data-act="srv-detail-back">返回列表</button>
+            <button class="btn btn-sm" data-act="srv-detail-test">测试连接</button>
+            <button class="btn btn-primary btn-sm" data-act="srv-detail-edit">编辑配置</button>
+            <button class="btn btn-sm" data-act="srv-detail-poll">立即采集</button>
+            <button class="btn btn-sm danger" data-act="srv-detail-del">删除服务器</button>
+          </div>
+          <div class="grid-2">
+            <div class="kv-list" id="srv-detail-info"></div>
+            <div class="kv-list" id="srv-detail-info2"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">资源曲线</div>
+            <div class="head-actions">
+              <select id="srv-series-metric"></select>
+              <select id="srv-series-hours">
+                <option value="m1">最近 1 分钟</option>
+                <option value="1" selected>最近 1 小时</option>
+                <option value="6">最近 6 小时</option>
+                <option value="24">最近 24 小时</option>
+                <option value="72">最近 3 天</option>
+                <option value="168">最近 7 天</option>
+                <option value="720">最近 30 天</option>
+              </select>
+            </div>
+          </div>
+          <div id="srv-series-chart"></div>
+          <div class="chart-foot" id="srv-series-foot"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">采集诊断</div>
+          <div class="kv-list" id="srv-detail-diag"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 指标模板 ---------- -->
+    <section class="page hidden" id="page-dev-templates">
+      <div id="msg-dev-templates"></div>
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">MIB 查询</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" id="mib-copy" data-act="mib-copy" disabled>复制结果</button>
+            <button class="btn btn-primary btn-sm" id="mib-walk-btn" data-act="mib-walk">开始遍历</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>设备<span class="req">*</span></label>
+            <select id="mib-device"></select>
+          </div>
+          <div class="field">
+            <label>OID<span class="req">*</span></label>
+            <input class="var-input" style="width:100%" id="mib-oid"
+                   placeholder="例如 1.3.6.1.2.1.1（带不带前导点都可以）" />
+          </div>
+          <div class="field">
+            <label>最多返回</label>
+            <select id="mib-max">
+              <option value="200">200 条</option>
+              <option value="500" selected>500 条</option>
+              <option value="2000">2000 条</option>
+              <option value="5000">5000 条</option>
+            </select>
+          </div>
+        </div>
+        <div class="block-hint">
+          只列出当前在线的设备。查询按字典序逐个读取该 OID 下的子节点（等同 snmpwalk），
+          大表（ARP / MAC / 路由表）请把「最多返回」调小，避免设备响应过慢。
+        </div>
+        <div class="muted small" id="mib-tip" style="margin:6px 0"></div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
+          <table class="table compact">
+            <thead>
+              <tr>
+                <th style="width:56px">#</th>
+                <th>OID</th>
+                <th style="width:130px">类型</th>
+                <th>值</th>
+              </tr>
+            </thead>
+            <tbody id="mib-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">指标模板</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="tpl-import">导入 JSON</button>
+            <button class="btn btn-sm" data-act="tpl-export">导出 JSON</button>
+            <button class="btn btn-sm" data-act="tpl-add">+ 新建模板</button>
+            <button class="btn btn-sm" data-act="tpl-add-row">+ 新增指标</button>
+            <button class="btn btn-primary btn-sm" data-act="tpl-save">保存模板</button>
+            <button class="btn btn-sm" id="tpl-apply-all" data-act="tpl-apply-all">一键应用到设备</button>
+            <button class="btn btn-sm danger" id="tpl-del" data-act="tpl-del">删除模板</button>
+          </div>
+          <input type="file" id="tpl-file" accept="application/json,.json" class="hidden" />
+        </div>
+        <div class="tpl-tabs" id="tpl-tabs"></div>
+        <div class="muted small" style="margin-top:10px" id="tpl-tip"></div>
+      </div>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label>模板名称</label>
+            <input class="var-input" style="width:100%" id="tpl-name" placeholder="例如：H3C 交换机通用指标" />
+          </div>
+          <div class="field">
+            <label>模板说明</label>
+            <input class="var-input" style="width:100%" id="tpl-desc" placeholder="可选，便于区分用途" />
+          </div>
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>指标名称</th>
+              <th>OID</th>
+              <th>类型</th>
+              <th>采集 / 展示单位</th>
+              <th>图例样式</th>
+              <th>变量名</th>
+              <th>参与告警</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tpl-metrics"></tbody>
+        </table>
+        <div class="var-list" id="tpl-vars"></div>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">变量名映射规则</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="map-add">+ 新增规则</button>
+            <button class="btn btn-primary btn-sm" data-act="map-save">保存规则</button>
+          </div>
+        </div>
+        <div class="block-hint">
+          当设备指标没有手写变量名时，按下面的规则依次匹配指标名称或 OID，把 OID 归一成固定的变量名，
+          这样不同厂商设备的告警表达式可以复用。
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>匹配方式</th>
+              <th>匹配内容</th>
+              <th>映射为变量名</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="map-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- 日志中心：监听实例 ---------- -->
+    <section class="page hidden" id="page-log-listeners">
+      <div id="msg-log-listeners"></div>
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">监听实例</div>
+          <div class="head-actions">
+            <span class="muted small" id="log-count">共 0 个实例</span>
+            <button class="btn btn-primary btn-sm" data-act="log-add">+ 添加监听实例</button>
+            <button class="btn btn-sm" data-act="log-refresh">刷新</button>
+          </div>
+        </div>
+        <div class="block-hint">
+          每个实例是一条独立的 UDP syslog 监听：按「监听地址 + 监听端口」收日志，
+          来源 IP 白名单可以限定只收指定服务器（留空表示都收，支持多个 IP 或 CIDR 网段）。
+          同一个端口也可以让多个实例一起收：端口只绑一次，报文按来源 IP 分流——
+          有白名单的实例之间来源 IP 不能重叠，留空的那个最多一个、兜底收没人认领的报文。
+          收到的日志实时写入本地数据库，到「实例日志」按表头
+          Time / 来源 IP / Host / Facility / Priority / Tag / Message 查看。
+          这套监听与「URL 审计 - URL 概览」里的接收是两套，互不影响。
+          安装包只放行 514/69/8080/8443，这里自己配的端口要单独放行：下面「防火墙放行」
+          显示「未放行」时点一下按钮即可（需要管理员权限）——设备在发、这边一条都不来，
+          多半就是包在防火墙这一层被丢了。
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>实例名称</th>
+              <th>监听地址</th>
+              <th class="num">端口</th>
+              <th>来源 IP 白名单</th>
+              <th>保存路径</th>
+              <th class="num">定时保存</th>
+              <th class="num">日志数</th>
+              <th>状态</th>
+              <th>防火墙放行</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="log-list-body"></tbody>
+        </table>
+        <div class="empty hidden" id="log-list-empty">还没有监听实例，点右上角「添加监听实例」建一个。</div>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">保存与保留设置</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="log-set-save">保存设置</button>
+            <span class="muted" id="log-set-msg"></span>
+          </div>
+        </div>
+        <div class="block-hint">
+          保存根目录留空时按「来源 IP_端口」自动分服务器文件夹，例如
+          <span class="mono">data\logs\syslog\10.20.1.5_514\2026-10-09.log</span>；
+          定时保存只导出「上次保存到现在」的增量，并按<b>记录时间</b>分天写入
+          对应的 <span class="mono">日期.log</span>（跨天的增量分文件）。
+          数据库里的日志按下面的保留天数自动清理，已导出且超期的才会删，
+          还没导出的会一直留着等待导出。
+        </div>
+        <div class="grid-3">
+          <label class="field"><span>保存/导出根目录</span>
+            <input type="text" id="log-save-root" placeholder="留空 = 默认根目录" /></label>
+          <label class="field"><span>日志保留天数</span>
+            <input type="number" id="log-retention" min="1" max="3650" /></label>
+          <div class="field"><span>默认根目录</span>
+            <div class="mono small" id="log-default-root">-</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 日志中心：实例日志 ---------- -->
+    <section class="page hidden" id="page-log-detail">
+      <div id="msg-log-detail"></div>
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title" id="log-detail-title">实例日志</div>
+          <div class="head-actions">
+            <select id="log-pick"><option value="">请选择监听实例</option></select>
+            <label class="ck"><input type="checkbox" id="log-follow" checked /> 实时刷新</label>
+            <button class="btn btn-sm" data-act="log-save-now">立即保存增量</button>
+            <button class="btn btn-sm" data-act="log-clear">清空该实例日志</button>
+          </div>
+        </div>
+        <div class="kv-list" id="log-detail-info"></div>
+      </div>
+
+      <div class="card">
+        <div class="filters">
+          <label class="field inline"><span>来源 IP</span>
+            <select id="log-src"><option value="">全部来源</option></select>
+          </label>
+          <label class="field inline"><span>级别</span>
+            <select id="log-sev">
+              <option value="">全部级别</option>
+              <option value="0">0 emerg 紧急</option>
+              <option value="1">1 alert 警报</option>
+              <option value="2">2 crit 严重</option>
+              <option value="3">3 err 错误</option>
+              <option value="4">4 warning 警告</option>
+              <option value="5">5 notice 通知</option>
+              <option value="6">6 info 信息</option>
+              <option value="7">7 debug 调试</option>
+            </select>
+          </label>
+          <label class="field inline grow"><span>关键词</span>
+            <input type="text" id="log-keyword" placeholder="Host / Tag / Message 内容" />
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-sm" data-act="log-search">查询</button>
+            <button class="btn btn-sm" data-act="log-reset">重置</button>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>来源 IP</th>
+              <th>Host</th>
+              <th>Facility</th>
+              <th>Priority</th>
+              <th>Tag</th>
+              <th>Message</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+        <div class="empty hidden" id="log-empty">还没有收到日志。确认服务器上的 syslog 目标地址和端口填对了没有。</div>
+        <div class="pager" id="log-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 告警规则 ---------- -->
+    <section class="page hidden" id="page-dev-alerts">
+      <div id="msg-dev-alerts"></div>
+      <div class="card mode-card">
+        <div class="block-head">
+          <div class="block-title">告警推送设置</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="alert-save">保存设置</button>
+          </div>
+        </div>
+        <div class="block-hint">
+          告警功能开关控制所有告警与恢复通知是否往外发（关掉后告警记录照常生成，只是不推送）；
+          告警方式二选一，下面两张表按选中的方式生效。
+        </div>
+        <label class="ck" style="margin-bottom:12px">
+          <input type="checkbox" id="alert-enabled"> 开启告警推送
+          <span id="alert-enabled-desc"></span>
+        </label>
+        <div class="mode-switch">
+          <label class="radio"><input type="radio" name="alert-mode" value="webhook"
+            id="alert-mode-webhook"> <span>Webhook 模式</span>
+            <em>钉钉 / 飞书群机器人 Webhook，告警发纯文本消息</em></label>
+          <label class="radio"><input type="radio" name="alert-mode" value="ws"
+            id="alert-mode-ws"> <span>长连接模式</span>
+            <em>飞书自建应用发彩色卡片，卡片按钮经长连接回收（可确认 / 静默）</em></label>
+        </div>
+        <div class="muted small" id="alert-mode-desc" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card" id="wh-card-webhook">
+        <div class="block-head">
+          <div class="block-title">机器人地址（Webhook 模式）</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="wh-save">保存通道</button>
+            <button class="btn btn-sm" data-act="wh-test">测试推送</button>
+          </div>
+        </div>
+        <div class="block-hint">
+          <b>只在 Webhook 模式下生效。</b>填写机器人 Webhook 地址后，规则命中时会按规则里的「推送通道」把纯文本告警发到对应群；地址留空表示该通道不推送。
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>通道</th>
+              <th>Webhook 地址</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="wh-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="wh-card-ws">
+        <div class="block-head">
+          <div class="block-title">飞书自建应用（长连接模式）</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="wh-feishu-save">保存</button>
+            <button class="btn btn-sm" data-act="wh-feishu-test">测试卡片 + 加急</button>
+            <button class="btn btn-sm" data-act="wh-feishu-image-test">图片自检</button>
+          </div>
+        </div>
+        <div class="block-hint">
+          <b>只在长连接模式下生效。</b>三项填齐后，飞书通道走自建应用机器人：告警发成按级别配色的卡片，
+          <b>严重</b>级别还会调用飞书官方「应用内加急」——只在飞书端内强提醒，不打电话、不发短信。
+          应用需开通权限 <code>im:message:send_as_bot</code>、<code>im:message.urgent</code>；
+          加急接收人留空时还要 <code>im:chat:readonly</code> 才能自动取群成员。
+          长连接会自动开启，还需在开放平台把事件订阅方式选为
+          <b>「使用长连接接收事件」</b>，并添加事件 <code>卡片回传交互</code>（card.action.trigger）。
+          要用<b>远程执行</b>还得再加事件 <code>接收消息</code>（im.message.receive_v1）
+          和权限 <code>im:message.group_at_msg:readonly</code>，并把机器人拉进目标群。
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>配置项</th>
+              <th>值</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody id="wh-feishu-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="block-head">
+          <div class="block-title">告警规则</div>
+          <div class="head-actions">
+            <span class="muted small" id="rule-count">共 0 条规则</span>
+            <button class="btn btn-primary btn-sm" data-act="rule-add">+ 新增规则</button>
+            <button class="btn btn-sm" data-act="dev-refresh">刷新</button>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>规则名称</th>
+              <th>级别</th>
+              <th>触发表达式</th>
+              <th>持续时长</th>
+              <th>推送通道</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rule-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="block-title">表达式速查</div>
+        <table class="kv">
+          <tr><th>适用对象</th><td>网络设备与服务器一起判定，一条规则两类都生效；表达式写不带前缀的变量名即可</td></tr>
+          <tr><th>可用变量</th><td class="mono">cpu / mem 等指标变量名，以及 online（1 在线 / 0 离线）</td></tr>
+          <tr><th>限定设备类型</th><td class="mono">变量前加上前缀就只对那一类设备判定：server.cpu 只在服务器上判定，
+            net.cpu 只在网络设备上判定；类型对不上的一轮直接跳过，不会当成 0</td></tr>
+          <tr><th>表达式取指定设备</th><td class="mono">前缀与变量之间写上 IP 就取那一台设备的值，如
+            server.10.20.1.8.cpu（IP 为 10.20.1.8 的服务器 CPU）、net.10.20.1.5.mem；
+            设备不存在或还没采到值则该轮不判定</td></tr>
+          <tr><th>服务器变量</th><td class="mono">cpu（CPU 利用率 %）/ mem（内存利用率 %）/ online，均为 0 ~ 100 的数值</td></tr>
+          <tr><th>变量来源</th><td>网络设备在「指标模板」中按 OID 或指标名称配置映射规则；服务器指标固定为 CPU / 内存，无需配置</td></tr>
+          <tr><th>运算符</th><td class="mono">&gt; &gt;= &lt; &lt;= == != and or not ( )</td></tr>
+          <tr><th>示例</th><td class="mono">cpu &gt; 85 and mem &gt; 90 &nbsp;·&nbsp; online == 0 &nbsp;·&nbsp; not (temp &lt; 45)<br>
+            server.cpu &gt; 90（只判服务器）&nbsp;·&nbsp; server.10.20.1.8.cpu &gt; 90 and server.10.20.1.8.online == 1</td></tr>
+          <tr><th>内容占位符</th><td class="mono">{device} {ip} {metric} {value} {unit} {rule} {time}</td></tr>
+          <tr><th>模板带前缀变量</th><td class="mono">消息模板里网络设备指标写 {net.cpu}、服务器写 {server.cpu}，
+            两类可以放在同一份模板里；不属于本次告警的那一类渲染成空</td></tr>
+          <tr><th>模板取指定设备</th><td class="mono">变量中间写上 IP 就取那一台设备的值，如
+            {net.10.20.1.5.cpu}（IP 为 10.20.1.5 的网络设备 CPU）、{server.10.20.1.8.mem}；
+            设备不存在或还没采到值则渲染成空</td></tr>
+          <tr><th>模板取本机（本次告警设备）</th><td class="mono">IP 那一段写成 {ip}，就是本次告警的这台设备，
+            如 {server.{ip}.cpu}（本机 CPU 利用率）、{net.{ip}.online}；
+            跟上面一样，只对属于那一类的设备有值，另一类渲染成空</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- 网络连通性 ---------- -->
+    <section class="page hidden" id="page-dev-conn">
+      <div id="msg-dev-conn"></div>
+
+      <div class="card mode-card">
+        <div class="block-head">
+          <div class="block-title">连通性探测</div>
+        </div>
+        <div class="block-hint">
+          分两步配：先<b>添加要 SSH 登录的探测设备</b>（必须是「网络设备监控」里已加入的设备），
+          再在它下面添加若干条探测项 <b>ip1 → ip2</b>；一台设备的探测项共用一次 SSH 会话。
+          每 <code>x</code> 秒登录一次该设备，把它下面启用的探测项挨个 ping 一遍（用设备默认的包数，如 H3C / 华为 5 个），
+          <b>同一条探测项连续丢包达到阈值</b>即触发告警，任意一次 ping 通立即恢复。
+          告警级别、推送通道与内容模板到「告警规则」里把<b>适用对象</b>选成 <b>网络连通性</b> 后配置，
+          这里只管探测；告警内容里的 <code>{ip}</code> 就是那条探测项的 ip1。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filters">
+          <label class="field inline"><span>关键词</span>
+            <input type="text" id="conn-keyword" placeholder="设备名 / 设备 IP / 源地址 ip1 / 目标地址 ip2 / 备注" />
+          </label>
+          <label class="field inline"><span>当前状态</span>
+            <select id="conn-state">
+              <option value="">全部状态</option>
+              <option value="ok">连通</option>
+              <option value="lost">丢包</option>
+              <option value="unknown">未探测</option>
+            </select>
+          </label>
+          <label class="field inline"><span>启用</span>
+            <select id="conn-enabled">
+              <option value="">全部</option>
+              <option value="1">已启用</option>
+              <option value="0">已停用</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-sm" data-act="conn-refresh">刷新</button>
+            <button class="btn btn-primary btn-sm" data-act="conn-add-dev">+ 添加探测设备</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">探测设备与探测项</div>
+          <div class="muted" id="conn-count">共 0 台探测设备 / 0 条探测项</div>
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>探测设备 / 探测项</th>
+              <th>探测路径</th>
+              <th>下发命令</th>
+              <th>周期</th>
+              <th>触发条件</th>
+              <th>当前状态</th>
+              <th>最近探测</th>
+              <th>启用</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="conn-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="block-title">表达式与占位符速查</div>
+        <table class="kv">
+          <tr><th>两级结构</th><td><b>探测设备</b>＝SSH 登录的那台设备，配周期、连续丢包次数与
+            <b>每次探测发送的包数</b>（1~20，默认 5）；<b>探测项</b>＝该设备下的一条
+            <code>ip1 → ip2</code>，只配这两个地址。
+            一台设备下可以挂多条探测项，一轮探测共用一次 SSH 会话与同一份参数</td></tr>
+          <tr><th>适用对象</th><td>在「告警规则」里把适用对象选成 <b>网络连通性</b>，生效范围可选「全部探测项」
+            或指定某几条探测项（候选按「设备名 · ip1 → ip2」列出）</td></tr>
+          <tr><th>判定变量</th><td class="mono">state（1 通 / 0 不通）· loss（本轮丢包数 0/1）· loss_rate（丢包率 %）· rtt（时延 ms，丢包时为 -1）</td></tr>
+          <tr><th>运算符</th><td class="mono">&gt; &gt;= &lt; &lt;= == != and or not ( )</td></tr>
+          <tr><th>示例</th><td class="mono">state == 0 &nbsp;·&nbsp; loss &gt; 0 &nbsp;·&nbsp; rtt &gt; 200 &nbsp;·&nbsp; loss_rate &gt;= 50</td></tr>
+          <tr><th>内容占位符</th><td class="mono">{ip} {target} {device} {rtt} {loss} {loss_rate} {state} {rule} {level} {time}</td></tr>
+          <tr><th>{ip} 是什么</th><td class="mono">{ip} 是探测项的源地址 ip1，也就是告警对应到的那个地址；
+            {target} 是目标地址 ip2，{device} 是执行 ping 的那台探测设备名</td></tr>
+          <tr><th>下发命令</th><td>按探测设备的厂商自动选语法：H3C / 华为
+            <code>ping -c 包数 -a ip1 ip2</code>；思科 / 锐捷
+            <code>ping ip2 source ip1 repeat 包数</code>；包数取探测设备上配的「每次探测发送的包数」
+            （1~20，默认 5）。厂商为空时按 H3C 语法下发，再按回显兜底判断。
+            ip1 一般填该设备上真实存在的本机接口地址，否则命令直接报错、根本发不出包</td></tr>
+          <tr><th>触发与恢复</th><td>一轮里发的几个包只要不是<b>全部</b>丢失就算这一轮通，实测丢包率照样记进
+            <code>loss_rate</code>；同一条探测项连续丢包达到设备里配的次数才告警（默认 2 次，避免链路抖动误报），
+            任意一次 ping 通立即恢复</td></tr>
+          <tr><th>SSH 异常</th><td>连不上探测设备、登录失败或命令不被支持时按「探测失败」处理，同样计入连续失败次数</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- 告警记录 ---------- -->
+    <section class="page hidden" id="page-dev-records">
+      <div id="msg-dev-records"></div>
+      <div class="card">
+        <div class="filters">
+          <label class="field inline grow"><span>关键词</span>
+            <input type="text" id="rec-keyword" placeholder="设备名称 / 规则名称 / 告警内容" />
+          </label>
+          <label class="field inline"><span>设备类型</span>
+            <select id="rec-kind">
+              <option value="">全部类型</option>
+              <option value="device">网络设备</option>
+              <option value="server">服务器</option>
+              <option value="conn">连通性探测</option>
+            </select>
+          </label>
+          <label class="field inline"><span>设备</span>
+            <select id="rec-device"><option value="">全部设备</option></select>
+          </label>
+          <label class="field inline"><span>级别</span>
+            <select id="rec-level">
+              <option value="">全部级别</option>
+              <option value="提示">提示</option>
+              <option value="警告">警告</option>
+              <option value="严重">严重</option>
+            </select>
+          </label>
+          <label class="field inline"><span>当前状态</span>
+            <select id="rec-status">
+              <option value="">全部状态</option>
+              <option value="active">进行中</option>
+              <option value="recovered">已恢复</option>
+            </select>
+          </label>
+          <label class="field inline"><span>开始日期</span>
+            <input type="date" id="rec-start" />
+          </label>
+          <label class="field inline"><span>结束日期</span>
+            <input type="date" id="rec-end" />
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-primary btn-sm" data-act="rec-search">查询</button>
+            <button class="btn btn-sm" data-act="rec-reset">重置</button>
+            <button class="btn btn-sm" data-act="rec-export">导出 CSV</button>
+            <button class="btn btn-sm" data-act="rec-ack-sel">确认选中</button>
+            <button class="btn btn-sm" data-act="rec-ack-all">一键确认</button>
+            <button class="btn btn-danger btn-sm" data-act="rec-del">删除选中</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">告警记录</div>
+          <div class="muted" id="rec-total">共 0 条记录</div>
+        </div>
+        <div class="muted small" id="rec-summary" style="margin-bottom:10px"></div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th class="pick"></th>
+              <th>触发时间</th>
+              <th>级别</th>
+              <th>设备 / 规则</th>
+              <th>指标</th>
+              <th>取值</th>
+              <th>告警内容</th>
+              <th>当前状态</th>
+              <th>推送</th>
+              <th>处理状态</th>
+            </tr>
+          </thead>
+          <tbody id="rec-body"></tbody>
+        </table>
+        <div class="pager" id="rec-pager"></div>
+      </div>
+
+      <div class="card">
+        <div class="block-title">清理历史记录</div>
+        <div class="muted small">记录默认长期保留，只能在这里手动清理，操作不可恢复。</div>
+        <div class="filters">
+          <label class="field inline"><span>保留天数</span>
+            <input type="number" id="rec-clear-days" min="0" placeholder="0 表示清空全部" />
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-danger btn-sm" data-act="rec-clear">按保留天数清理</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 信息通知 ---------- -->
+    <section class="page hidden" id="page-dev-notify">
+      <div id="msg-dev-notify"></div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">信息通知</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="notify-refresh">刷新</button>
+            <button class="btn btn-primary btn-sm" data-act="notify-add">+ 新增通知任务</button>
+          </div>
+        </div>
+        <div class="muted small" id="notify-summary" style="margin-bottom:10px"></div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>任务名称</th>
+              <th>对象 / 范围</th>
+              <th>推送计划</th>
+              <th>通道</th>
+              <th>下次推送</th>
+              <th>最近一次</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="notify-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="block-title">怎么用</div>
+        <div class="muted small">
+          把设备 / 服务器的当前状态按变量渲染成消息，定时或手动推到钉钉、飞书。
+          推送通道复用「告警规则 → 告警推送设置」里配好的那几个；
+          正文和明细行里可以插入变量，鼠标点到哪个输入框，变量就插到哪儿。
+        </div>
+        <table class="table" style="margin-top:10px">
+          <tr><th>计划</th><td>支持「间隔」（如每 30 分钟）与「每天 / 每周 / 每月 + 固定时刻」四种</td></tr>
+          <tr><th>范围</th><td>全部 / 仅在线 / 指定，网络设备与服务器一起统计（指定时可以两类都勾）</td></tr>
+          <tr><th>变量</th><td>网络设备变量带 <code>net.</code> 前缀、服务器带 <code>server.</code> 前缀，
+            两类可以在同一份模板里一起写（如 {net.total} 与 {server.cpu}）</td></tr>
+          <tr><th>指定设备</th><td>变量中间写上 IP 就取那一台设备的值，如
+            <code>{net.10.20.1.5.cpu}</code>、<code>{server.10.20.1.8.mem}</code>；
+            设备不存在或还没采到值则渲染成空</td></tr>
+          <tr><th>预览</th><td>编辑框里点「预览」用当前真实数据渲染一遍，跟真发出去的内容一致</td></tr>
+          <tr><th>总览卡片</th><td>可以勾一张或多张总览卡片（含自定义卡片）随消息一起推：推送那一刻现画成 PNG，
+            飞书自建应用直接附在卡片消息里；群机器人发不了图，会在正文末尾附图片链接</td></tr>
+          <tr><th>结果</th><td>只保留最近一次推送结果；失败的排查信息也记在那一列</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- 网络设备配置管理：设备列表 ---------- -->
+    <section class="page hidden" id="page-nac-devices">
+      <div id="msg-nac-devices"></div>
+      <div class="card">
+        <div class="filters">
+          <label class="field inline grow"><span>搜索</span>
+            <input type="text" id="nac-dev-keyword" placeholder="设备名称 / IP / 型号" />
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-sm" data-act="nac-dev-refresh">刷新</button>
+            <button class="btn btn-sm" data-act="nac-acct-open">账号管理</button>
+            <button class="btn btn-primary btn-sm" data-act="nac-dev-add">+ 添加设备</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">受控设备</div>
+          <div class="muted" id="nac-dev-count">共 0 台</div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>设备</th>
+              <th>SSH 地址</th>
+              <th>SSH 登录</th>
+              <th>连通性</th>
+              <th>SNMP 监控</th>
+              <th>最近测试</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="nac-dev-body"></tbody>
+        </table>
+        <div class="pager" id="nac-dev-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 网络设备配置管理：远程连接 ---------- -->
+    <section class="page hidden" id="page-nac-remote">
+      <div id="msg-nac-remote"></div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">SSH 命令行</div>
+          <div class="head-actions">
+            <select id="nac-remote-device" style="min-width:220px">
+              <option value="">请选择设备</option>
+            </select>
+            <button class="btn btn-primary btn-sm" data-act="nac-remote-open">连接</button>
+            <button class="btn btn-sm" data-act="nac-remote-close">断开</button>
+            <button class="btn btn-sm" data-act="nac-remote-clear">清屏</button>
+          </div>
+        </div>
+        <div class="muted small">连接后可以像在设备跟前一样敲命令。这里是设备的真实命令行，配置类命令会直接生效（需要保存请自行执行 save）。</div>
+        <div class="nac-term" id="nac-term"></div>
+        <div class="nac-term-bar">
+          <input type="text" id="nac-term-line" placeholder="输入命令，回车发送（可粘贴多行）" autocomplete="off" disabled />
+          <button class="btn btn-primary btn-sm" data-act="nac-remote-send">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 网络访问控制：MAC 地址认证（侧边栏独立分组） ---------- -->
+    <section class="page hidden" data-fit="1" id="page-nac-mac">
+      <div id="msg-nac-mac"></div>
+
+      <!-- 最上面：模式选项卡 -->
+      <div class="mac-tabs" id="nac-mac-tabs" role="tablist">
+        <button type="button" class="mac-tab active" role="tab" aria-selected="true"
+          data-act="nac-mac-mode" data-mode="local">本地认证模式</button>
+        <button type="button" class="mac-tab" role="tab" aria-selected="false"
+          data-act="nac-mac-mode" data-mode="white">白名单添加模式</button>
+      </div>
+
+      <!-- ================= 模式一：本地认证 ================= -->
+      <!-- 左：选设备（圆点颜色标在线情况）｜右上：静默 MAC（选设备后自动读）｜右下：模板与下发 -->
+      <div id="nac-mac-panel-local" class="mac-local-grid">
+        <div class="card mac-local-side">
+          <div class="card-head">
+            <div class="card-title">选择设备</div>
+            <span class="dev-legend">
+              <span class="lg lg-on">在线</span>
+              <span class="lg lg-off">离线</span>
+              <span class="lg lg-unknown">未知</span>
+            </span>
+          </div>
+          <div class="mac-local-filter">
+            <select id="nac-mac-local-group"><option value="">全部分组</option></select>
+            <input type="text" id="nac-mac-local-filter" placeholder="筛选设备名 / IP"
+              autocomplete="off" />
+          </div>
+          <div class="mac-local-devlist" id="nac-mac-local-devices"></div>
+        </div>
+
+        <div class="card mac-top">
+          <div class="card-head">
+            <div class="card-title">静默 MAC 地址</div>
+            <div class="head-actions">
+              <span class="muted small" id="nac-mac-local-auto"></span>
+              <button class="btn btn-sm" data-act="nac-mac-silent">获取静默 MAC 地址</button>
+              <button class="btn btn-sm" data-act="nac-mac-silent-raw">原始回显</button>
+              <button class="btn btn-sm" data-act="nac-mac-local-all">全选</button>
+              <button class="btn btn-sm" data-act="nac-mac-local-none">清空</button>
+            </div>
+          </div>
+          <div class="mac-pick" id="nac-mac-local-list"></div>
+          <div class="pick-foot" id="nac-mac-local-count">已选 0 / 共 0 个</div>
+          <div class="field-tools" id="nac-mac-local-silent-info"></div>
+        </div>
+
+        <div class="card mac-main">
+          <div class="card-head">
+            <div class="card-title">命令模板与下发</div>
+            <div class="head-actions">
+              <button class="btn btn-sm" data-act="nac-mac-local-preview">预览命令</button>
+              <button class="btn btn-primary btn-sm" data-act="nac-mac-local-run">依次添加 MAC 地址</button>
+            </div>
+          </div>
+          <!-- 卡片主体：内容比卡片高时在这一层里滚动，卡片头固定在上面 -->
+          <div class="mac-main-body">
+            <div class="form-grid">
+              <label class="field"><span>命令模板</span>
+                <select id="nac-mac-local-template"></select>
+              </label>
+            </div>
+            <div class="field-tools" id="nac-mac-local-hint"></div>
+            <div class="form-grid" id="nac-mac-local-values"></div>
+            <div id="nac-mac-local-plan"></div>
+            <div id="nac-mac-local-result"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= 模式二：白名单添加 ================= -->
+      <!-- 左：选设备（跟本地认证一样一台一张卡，可多选）｜右上：粘贴文本 + 认出来的 MAC｜右下：模板与预览 -->
+      <div id="nac-mac-panel-white" class="mac-local-grid hidden">
+        <div class="card mac-local-side">
+          <div class="card-head">
+            <div class="card-title">选择设备</div>
+            <span class="dev-legend">
+              <span class="lg lg-on">在线</span>
+              <span class="lg lg-off">离线</span>
+              <span class="lg lg-unknown">未知</span>
+            </span>
+          </div>
+          <div class="mac-local-filter">
+            <select id="nac-mac-devgroup"><option value="">全部分组</option></select>
+            <input type="text" id="nac-mac-devfilter" placeholder="筛选设备名 / IP"
+              autocomplete="off" />
+          </div>
+          <div class="mac-local-devlist" id="nac-mac-devices"></div>
+          <div class="dev-foot">
+            <span class="pick-foot" id="nac-mac-dev-count">已选 0 台</span>
+            <div class="head-actions">
+              <button class="btn btn-sm" data-act="nac-mac-dev-all">全选</button>
+              <button class="btn btn-sm" data-act="nac-mac-dev-none">清空</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mac-top">
+          <div class="card-head">
+            <div class="card-title">粘贴含 MAC 地址的文本</div>
+            <div class="head-actions">
+              <button class="btn btn-sm" data-act="nac-mac-clear">清空</button>
+              <button class="btn btn-primary btn-sm" data-act="nac-mac-scan">识别</button>
+            </div>
+          </div>
+          <textarea id="nac-mac-text" rows="4" autocomplete="off"
+            placeholder="把可能含 MAC 的文本整段粘进来：交换机回显、工单表格、聊天记录都行"></textarea>
+          <div class="field-tools" id="nac-mac-text-hint"></div>
+          <div id="nac-mac-white-found" class="hidden">
+            <div class="card-sub-head">
+              <span class="card-sub-title">识别到的 MAC 地址</span>
+              <div class="head-actions">
+                <button class="btn btn-sm" data-act="nac-mac-white-all">全选</button>
+                <button class="btn btn-sm" data-act="nac-mac-white-none">清空</button>
+              </div>
+            </div>
+            <div class="mac-pick" id="nac-mac-white-list"></div>
+            <div class="pick-foot" id="nac-mac-white-count">已选 0 / 共 0 个</div>
+          </div>
+        </div>
+
+        <div class="card mac-main">
+          <div class="card-head">
+            <div class="card-title">命令模板与下发</div>
+            <div class="head-actions">
+              <button class="btn btn-sm" data-act="nac-mac-white-preview">预览命令</button>
+              <button class="btn btn-primary btn-sm" data-act="nac-mac-white-run">依次添加 MAC 地址</button>
+            </div>
+          </div>
+          <!-- 卡片主体：内容比卡片高时在这一层里滚动，卡片头固定在上面 -->
+          <div class="mac-main-body">
+            <div class="form-grid">
+              <label class="field"><span>命令模板</span>
+                <select id="nac-mac-white-template"></select>
+              </label>
+            </div>
+            <div class="field-tools" id="nac-mac-white-hint"></div>
+            <div class="form-grid" id="nac-mac-white-values"></div>
+            <div id="nac-mac-white-plan"></div>
+            <div id="nac-mac-white-result"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 网络访问控制：Portal 认证管理（浏览器式选项卡，一个选项卡一台 portal 服务器） ---------- -->
+    <section class="page hidden" id="page-nac-portal">
+      <div id="msg-nac-portal"></div>
+
+      <!-- 选项卡条：每个 portal 服务器一个，末尾「+」点开是添加面板 -->
+      <div class="mac-tabs portal-tabs" id="nac-portal-tabs" role="tablist"></div>
+
+      <!-- 数据面板：当前选项卡的最近一次同步结果。
+           原来左上角那行「Portal 认证用户」去掉了，改由同步状态那排小标记顶上去 -->
+      <div class="card portal-card" id="nac-portal-panel">
+        <div class="card-head">
+          <div class="portal-meta" id="nac-portal-meta"></div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="nac-portal-actions-open"
+              title="把命令模板挂成每行后面的按钮，变量用 {用户名} {IP} {MAC} {用户组}">操作</button>
+            <button class="btn btn-sm" data-act="nac-portal-user-open"
+              title="新建 Portal 认证用户；填已有用户名就是改密码">添加用户/修改密码</button>
+            <button class="btn btn-sm" data-act="nac-portal-names-open"
+              title="维护「用户名 → 姓名」对照表，也可以直接导入表格">用户名映射</button>
+            <button class="btn btn-primary btn-sm" data-act="nac-portal-sync">立即同步</button>
+            <input type="text" id="nac-portal-q" class="portal-search"
+              placeholder="筛选用户名 / 姓名 / IP / MAC" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="portal-scroll" id="nac-portal-scroll">
+          <table class="table compact" id="nac-portal-table">
+            <thead>
+              <tr>
+                <th>用户名</th>
+                <th class="portal-name-col">姓名</th>
+                <th>IP 地址</th>
+                <th>MAC 地址</th>
+                <th class="portal-state-col">状态</th>
+                <th class="portal-op-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="nac-portal-rows"></tbody>
+          </table>
+          <div class="portal-empty hidden" id="nac-portal-empty"></div>
+        </div>
+      </div>
+
+      <!-- 添加面板：点「+」后替换数据面板，像浏览器新标签页打开的一页 -->
+      <div class="card portal-add hidden" id="nac-portal-add">
+        <div class="card-head">
+          <div class="card-title">添加 Portal 认证服务器</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="nac-portal-add-cancel">取消</button>
+          </div>
+        </div>
+        <div class="portal-add-body">
+          <div class="portal-fields">
+            <label class="field"><span>网络设备</span>
+              <select id="nac-portal-add-device"></select>
+            </label>
+            <label class="field"><span>用户组名</span>
+              <input type="text" id="nac-portal-add-group" value="system"
+                placeholder="system" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <div class="field-tools" id="nac-portal-add-hint">
+            选中设备后，系统用它的 SSH 凭据读取「用户组全部用户」和「设备在线 Portal 用户」，
+            每小时自动同步一次。
+          </div>
+          <div class="portal-add-actions">
+            <button class="btn btn-primary" data-act="nac-portal-add-save">添加服务器</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 网络设备配置管理：命令模板 ---------- -->
+    <section class="page hidden" id="page-nac-templates">
+      <div id="msg-nac-templates"></div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">命令模板</div>
+          <div class="head-actions">
+            <input type="file" id="nac-tpl-file" accept=".json,application/json" class="hidden" />
+            <button class="btn btn-sm" data-act="nac-tpl-import">导入 JSON</button>
+            <button class="btn btn-sm" data-act="nac-tpl-export">导出 JSON</button>
+            <button class="btn btn-primary btn-sm" data-act="nac-tpl-apply-new">直接下发</button>
+            <button class="btn btn-sm" data-act="nac-tpl-new">+ 新建模板</button>
+          </div>
+        </div>
+        <div class="muted small">模板就是「要敲进设备的命令」，需要填值的地方写 <b>{变量名}</b>。变量除了手填的文本 / 整数 / 枚举，还能选
+          <b>MAC 地址</b>、<b>当前时间</b>（下发时自动填当下的系统时间，可指定 strftime 格式）、<b>设备信息</b>（下发时按目标设备填设备名 / IP / 厂商 / 型号 / 序列号 / 分组 / 备注，
+          同一模板发给多台设备时各自取值）、<b>TFTP 服务器地址</b>（自动选本机与目标设备同网段的那个地址，
+          配合「管理 → TFTP 服务」把交换机配置备份回本机）。内置模板改过之后就不再跟着程序升级，想保留原版可以先「复制」一份。
+          不想绕去「MAC 地址认证」页时，点某一行模板的「应用」（或右上角「直接下发」）就能就地选设备、填变量、预览并下发。
+          变量名可以写中文：Portal 页「操作」挂的按钮会用 <b>{用户名}</b> <b>{姓名}</b> <b>{IP}</b> <b>{MAC}</b>
+          <b>{用户组}</b> <b>{设备}</b> <b>{设备IP}</b> 按当前那一行的值去填，这几个不必在这里再定义一遍。</div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>名称</th>
+              <th>用途</th>
+              <th>变量</th>
+              <th>来源</th>
+              <th>备注</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="nac-tpl-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">定时执行</div>
+          <div class="head-actions">
+            <button class="btn btn-sm" data-act="nac-task-refresh">刷新</button>
+            <button class="btn btn-primary btn-sm" data-act="nac-task-new">+ 新建定时任务</button>
+          </div>
+        </div>
+        <div class="muted small">让模板到点自己跑：选模板、选设备、填好变量，再定个周期（每天 / 每周 / 每月 / 每隔一段时间），
+          或者选「仅一次」在指定的某天某时执行一趟（跑完自动停用）。
+          到点由后台按同一套逻辑渲染并下发，和下发的命令完全一致；跑完在「执行记录」里能查到（操作人写「定时任务」）。
+          有设备没成功时写一条告警进告警列表，并按勾选的通道推送。适合「每天凌晨备份一次交换机配置」这类固定动作。</div>
+        <div id="nac-task-status" class="muted small"></div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>任务</th>
+              <th>模板</th>
+              <th>计划</th>
+              <th class="num">设备</th>
+              <th>下次执行</th>
+              <th>上次结果</th>
+              <th>状态</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="nac-task-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- 网络设备配置管理：执行记录 ---------- -->
+    <section class="page hidden" id="page-nac-records">
+      <div id="msg-nac-records"></div>
+      <div class="card">
+        <div class="filters">
+          <label class="field inline grow"><span>搜索</span>
+            <input type="text" id="nac-rec-q" placeholder="MAC / 设备 / 模板" />
+          </label>
+          <label class="field inline"><span>结果</span>
+            <select id="nac-rec-ok">
+              <option value="">全部</option>
+              <option value="1">只看成功</option>
+              <option value="0">只看失败</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button class="btn btn-sm" data-act="nac-rec-refresh">刷新</button>
+            <button class="btn btn-sm" data-act="nac-rec-export">导出 CSV</button>
+            <button class="btn btn-sm danger" data-act="nac-rec-clean">清理旧记录</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>类型</th>
+              <th>MAC</th>
+              <th>设备</th>
+              <th>模板</th>
+              <th>结果</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="nac-rec-body"></tbody>
+        </table>
+        <div class="pager" id="nac-rec-pager"></div>
+      </div>
+    </section>
+
+    <!-- ---------- TFTP 服务：给交换机备份 / 下发配置文件 ---------- -->
+    <section class="page hidden" id="page-tftp">
+      <div id="msg-tftp"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">服务状态</div>
+          <div class="head-actions">
+            <span id="tftp-state"></span>
+            <button class="btn btn-primary btn-sm" data-act="tftp-start">启动服务</button>
+            <button class="btn btn-danger btn-sm" data-act="tftp-stop">停止服务</button>
+            <button class="btn btn-sm" data-act="tftp-restart">重启服务</button>
+          </div>
+        </div>
+        <table class="kv">
+          <tr>
+            <th>监听地址</th>
+            <td id="tftp-addr">-</td>
+          </tr>
+          <tr>
+            <th>本机可用地址</th>
+            <td id="tftp-ips">-</td>
+          </tr>
+          <tr>
+            <th>数据目录</th>
+            <td id="tftp-root" class="mono">-</td>
+          </tr>
+          <tr>
+            <th>收发统计</th>
+            <td id="tftp-counters">-</td>
+          </tr>
+          <tr>
+            <th>文件占用</th>
+            <td id="tftp-usage">-</td>
+          </tr>
+          <tr>
+            <th>防火墙放行</th>
+            <td id="tftp-firewall">-</td>
+          </tr>
+        </table>
+        <div class="block-hint" id="tftp-hint"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">服务参数</div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" data-act="tftp-save">保存参数</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>监听地址</span>
+            <input type="text" id="tftp-bind" placeholder="0.0.0.0 表示监听全部网卡" />
+          </label>
+          <label class="field"><span>监听端口（UDP）</span>
+            <input type="number" id="tftp-port" min="1" max="65535" />
+          </label>
+          <label class="field"><span>块长上限（字节，设备协商时最多认到这么大）</span>
+            <input type="number" id="tftp-block" min="512" max="65464" />
+          </label>
+          <label class="field"><span>等回包超时（秒）</span>
+            <input type="number" id="tftp-timeout" min="1" max="20" />
+          </label>
+          <label class="field"><span>单个文件大小上限（MB）</span>
+            <input type="number" id="tftp-maxsize" min="1" max="4096" />
+          </label>
+          <label class="field"><span>备份保留天数（超期自动清理）</span>
+            <input type="number" id="tftp-keep" min="1" max="3650" />
+          </label>
+        </div>
+        <label class="ck" style="margin-bottom:10px">
+          <input type="checkbox" id="tftp-read" />
+          <span>允许设备下载：设备上执行 <code>tftp &lt;本机地址&gt; get 文件名</code>，只从
+            <code>share</code> 目录取</span>
+        </label>
+        <label class="ck" style="margin-bottom:10px">
+          <input type="checkbox" id="tftp-write" />
+          <span>允许设备上传备份：设备上执行 <code>tftp &lt;本机地址&gt; put startup.cfg</code>，
+            按源 IP 归档到 <code>backup</code> 目录</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">配置文件</div>
+          <div class="head-actions">
+            <input type="file" id="tftp-file" class="hidden" />
+            <button class="btn btn-sm" data-act="tftp-upload">上传到 share</button>
+            <button class="btn btn-sm" data-act="tftp-cleanup">清理过期备份</button>
+            <button class="btn btn-sm" data-act="tftp-refresh">刷新</button>
+          </div>
+        </div>
+        <div class="block-hint">设备上传的备份按「源 IP / 文件名_时间戳」归档；内容与上一份完全相同时不重复保存。
+          设备传来的文件名里如果有白名单外的字符（例如时间戳里的冒号），会自动换成短横线，不会因此失败。</div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>文件名</th>
+              <th>来源</th>
+              <th>设备 / 地址</th>
+              <th class="num">大小</th>
+              <th>时间</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tftp-file-body"></tbody>
+        </table>
+        <div id="tftp-file-empty" class="empty hidden">还没有文件，设备备份上来或手动上传后显示在这里</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">传输记录</div>
+          <div class="head-actions">
+            <span class="muted small" id="tftp-logpath">最近 300 条，会落盘保存，重启后仍在</span>
+          </div>
+        </div>
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>方向</th>
+              <th>设备 / 地址</th>
+              <th>文件</th>
+              <th class="num">大小</th>
+              <th>结果</th>
+              <th class="num">耗时</th>
+            </tr>
+          </thead>
+          <tbody id="tftp-xfer-body"></tbody>
+        </table>
+        <div id="tftp-xfer-empty" class="empty hidden">还没有传输记录</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 设备监控弹窗 -->
+<div class="modal hidden" id="dev-modal">
+  <div class="modal-box" id="dev-modal-box"></div>
+</div>
+
+<!-- 网络设备配置管理：SSH 账号库（对话框，入口在「设备列表」的「添加设备」旁边） -->
+<div class="modal hidden" id="nac-acct-modal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title">SSH 账号库</div>
+        <div class="modal-sub">设备引用这里的账号，改一处密码就能全设备生效；设备上单独填的凭据优先级更高。</div>
+      </div>
+      <button type="button" class="modal-x" data-act="nac-acct-close" title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="msg-nac-acct"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>名称</th>
+            <th>用户名</th>
+            <th>端口</th>
+            <th>备注</th>
+            <th class="num">操作</th>
+          </tr>
+        </thead>
+        <tbody id="nac-acct-body"></tbody>
+      </table>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-hint" id="nac-acct-count">共 0 个账号</span>
+      <button class="btn" data-act="nac-acct-close">关闭</button>
+      <button class="btn primary" data-act="nac-acct-add">+ 新增账号</button>
+    </div>
+  </div>
+</div>
+
+<!-- Portal 行操作：引入命令模板，挂成每个用户行后面的按钮（入口在 Portal 页右上角「操作」） -->
+<div class="modal hidden" id="nac-op-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title">操作按钮</div>
+        <div class="modal-sub">把一条「命令模板」挂成用户行后面的按钮。命令里可以写
+          <b>{用户名}</b> <b>{姓名}</b> <b>{IP}</b> <b>{MAC}</b> <b>{用户组}</b>
+          <b>{设备}</b> <b>{设备IP}</b>，点按钮时按这一行取值，确认后才下发。</div>
+      </div>
+      <button type="button" class="modal-x" data-act="nac-op-close"
+        title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="user-form-row">
+        <label class="field"><span>按钮文字</span>
+          <input type="text" id="nac-op-label" placeholder="如 踢下线" maxlength="12"
+            autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field"><span>命令模板</span>
+          <select id="nac-op-template"></select>
+        </label>
+      </div>
+      <div class="field-tools">
+        <label class="op-file">
+          <input type="file" id="nac-op-file" accept=".json,application/json" hidden />
+          <span class="btn btn-sm">引入命令模板…</span>
+        </label>
+        <span class="muted small">选「命令模板」页导出的 JSON，导完就能在上面选中</span>
+      </div>
+      <div class="name-map-scroll op-list-wrap">
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>按钮</th>
+              <th>命令模板</th>
+              <th>用到的变量</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="nac-op-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-hint" id="nac-op-hint">挂上去后，每个用户行末尾就多一个按钮</span>
+      <button class="btn" data-act="nac-op-close">关闭</button>
+      <button class="btn primary" data-act="nac-op-add">挂到用户行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 操作确认：点行末按钮先看命令，确认后才下发 -->
+<div class="modal hidden" id="nac-op-run-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title" id="nac-op-run-title">执行操作</div>
+        <div class="modal-sub" id="nac-op-run-sub"></div>
+      </div>
+      <button type="button" class="modal-x" data-act="nac-op-run-close"
+        title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="user-form-row">
+        <label class="field"><span>IP（写进 {IP}）</span>
+          <select id="nac-op-run-ip"></select>
+        </label>
+        <label class="field"><span>MAC（写进 {MAC}）</span>
+          <select id="nac-op-run-mac"></select>
+        </label>
+      </div>
+      <div class="cmd-preview">
+        <div class="cmd-preview-head">将要下发的命令</div>
+        <pre class="nac-pre" id="nac-op-run-cmds"></pre>
+      </div>
+      <div id="nac-op-run-result"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-hint" id="nac-op-run-hint">命令会直接写进设备配置，确认无误再执行</span>
+      <button class="btn" data-act="nac-op-run-close">取消</button>
+      <button class="btn primary" data-act="nac-op-run-go">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加 Portal 用户（入口在 Portal 页右上角「添加用户」） -->
+<div class="modal hidden" id="nac-user-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title">添加用户/修改密码</div>
+        <div class="modal-sub">用户名 + 密码：设备上没有这个用户就新建（建 network 类本地用户，开
+          lan-access / portal 服务类型，再挂进用户组）；已经有就只改密码，不动原来的服务类型和用户组。
+          姓名只记到「用户名映射」，不写进设备配置。</div>
+      </div>
+      <button type="button" class="modal-x" data-act="nac-user-close"
+        title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>Portal 认证服务器</span>
+        <select id="nac-user-portal"></select>
+      </label>
+      <div class="user-form-row">
+        <label class="field"><span>用户名</span>
+          <input type="text" id="nac-user-name" placeholder="如 zhouzijian"
+            autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field"><span>姓名（映射）</span>
+          <input type="text" id="nac-user-real" placeholder="如 周子健，可留空"
+            autocomplete="off" />
+        </label>
+      </div>
+      <div class="user-form-row">
+        <label class="field"><span>密码（新用户 / 修改后的）</span>
+          <input type="password" id="nac-user-pass" placeholder="新建和改密码都填这里，password simple 明文"
+            autocomplete="new-password" spellcheck="false" />
+        </label>
+        <label class="field"><span>用户组</span>
+          <input type="text" id="nac-user-group" value="system"
+            placeholder="system" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+      <div class="cmd-preview">
+        <div class="cmd-preview-head">下发命令</div>
+        <pre class="nac-pre" id="nac-user-preview"></pre>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-hint" id="nac-user-hint">用户已存在就只改密码；密码明文写进设备配置，和设备上手敲等价</span>
+      <button class="btn" data-act="nac-user-close">取消</button>
+      <button class="btn primary" data-act="nac-user-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Portal 用户名 → 姓名对照表（入口在 Portal 页右上角「用户名映射」） -->
+<div class="modal hidden" id="nac-name-modal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title">用户名映射</div>
+        <div class="modal-sub">Portal 用户名（多为拼音）对上中文姓名，列表里的「姓名」列就跟着显示；
+          改完立即生效，不用重新同步。Portal 里出现过但还没映射的用户名会置顶显示。
+          也可以直接导入「姓名 / 拼音」对照表。</div>
+      </div>
+      <button type="button" class="modal-x" data-act="nac-name-close" title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="name-map-tools">
+        <input type="text" id="nac-name-q" placeholder="筛选用户名 / 姓名" autocomplete="off" />
+        <button class="btn" data-act="nac-name-import">导入表格</button>
+        <input type="file" id="nac-name-file" class="hidden"
+          accept=".xlsx,.xlsm,.csv,.txt" />
+      </div>
+      <div class="name-map-add">
+        <input type="text" id="nac-name-user" placeholder="用户名（拼音），如 zhouzijian"
+          autocomplete="off" spellcheck="false" />
+        <input type="text" id="nac-name-real" placeholder="姓名，如 周子健" autocomplete="off" />
+        <button class="btn primary" data-act="nac-name-add">添加</button>
+      </div>
+      <div class="name-map-scroll">
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>用户名</th>
+              <th>姓名</th>
+              <th class="num">操作</th>
+            </tr>
+          </thead>
+          <tbody id="nac-name-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-hint" id="nac-name-count">共 0 条映射</span>
+      <button class="btn" data-act="nac-name-close">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 操作确认弹窗（替代浏览器原生 confirm） -->
+<div class="modal modal-center hidden" id="warn-modal">
+  <div class="modal-box confirm" id="warn-modal-box"></div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal hidden" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-head-text">
+        <div class="modal-title" id="modal-title">详情</div>
+      </div>
+      <button class="modal-x" id="modal-close" title="关闭（Esc）" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- 网络设备配置管理弹窗（设备 / 账号 / 确认） -->
+<div class="modal hidden" id="nac-modal">
+  <div class="modal-box" id="nac-modal-box"></div>
+</div>
+
+<!-- 日志中心弹窗（监听实例编辑 / 原始报文） -->
+<div class="modal hidden" id="log-modal">
+  <div class="modal-box" id="log-modal-box"></div>
+</div>
+
+<!-- 带版本参数：改了前端代码就改这个 v，浏览器不会继续用旧缓存 -->
+<script src="/app.js?v=20261126b"></script>
+<script src="/monitor.js?v=20261109a"></script>
+<script src="/server.js?v=20261109a"></script>
+<script src="/nac.js?v=20261109a"></script>
+<script src="/tftp.js?v=20261109a"></script>
+<script src="/logcenter.js?v=20261109a"></script>
+<!-- 进入 Portal 认证管理页时冒出来的「上次同步」小卡片：页面中上部悬浮，2 秒后淡出。
+     放在 body 最外层，页面容器的动画 transform 才不会把 fixed 定位带偏 -->
+<div class="portal-toast" id="nac-portal-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
