@@ -58,7 +58,9 @@ _tmp/
 # Playwright 快照、工具目录与 IDE 数据
 .playwright/
 .playwright-cli/
-.codebuddy/
+# .codebuddy 下的本地数据忽略，但项目技能（.codebuddy/skills/）随仓库共享
+/.codebuddy/*
+!/.codebuddy/skills/
 /playwright-cli.json
 /*.yaml
 /*.png

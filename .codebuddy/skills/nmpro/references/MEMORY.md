@@ -1,0 +1,38 @@
+- [用户运维环境](user_environment.md) — 通过 MSTSC 管理内网 10.20.1.x 服务器；公司无线网段 10.21.206.0/24；UDP 1514 占用排查（Visual Syslog Server 已停用）；中文沟通
+- [构建、打包与升级补丁约定](feedback_build_patch.md) — 不主动出补丁（攒改动等用户点名）；删演示数据（补丁不必停实例）；版本备份放 versions/<版本号>；每版升版本号要同步三处；安装包名固定 NMpro_<版本名>.exe；绕过 safe-delete 才能重打包（可靠办法 py -3 -S）；同版本号重发时基线用当前 dist、备份原地刷新
+- [网络设备只读查看约定](feedback_readonly_ops.md) — 查交换机/服务器只用 display 类只读命令，不改设备配置也不改项目代码
+- [实例重启与前后端生效差异](project_instance_restart.md) — 前端改动即时生效，后端改动必须重启实例；报 405/接口不存在先怀疑没重启；/api/status 的 version 是进程启动版本
+- [生产实例的僵尸告警状态](project_orphan_alert_state.md) — 两类残留告警（范围缩小 / 状态行已丢的孤儿记录）的自愈与排查；孤儿收尾 + 一键确认已随 5.14 出补丁
+- [本机实例的数据目录](project_data_dir.md) — 现场库是源码下 data\；ProgramData 那份是旧残留，我验证界面用的临时实例库在 %TEMP%\hubverify\，写测试数据前先看 /api/status
+- [本地跑起来的约定（py 与重启脚本）](feedback_local_run.md) — 本机要用 py（python 是空壳别名）；重启实例走 _restart_instance.ps1 提权（计划任务 UrlAuditServer3/SYSTEM），别手起会话内进程；后台脚本必须重定向 stdout 否则 print 卡死
+- [ui-ux-pro-max 技能跑不通的绕法](reference_ui_ux_skill.md) — 其 design_system.py 在 Python 3.11 有语法错误且静默失败，需复制到临时目录修补后再跑
+- [页面合并偏好（少入口、一页多块）](feedback_merge_pages.md) — 相关的分组/页面默认合并成一个入口，块之间用选项卡或 .sec-head 分节；删页前先问遗留页去向
+- [配置类开关要即时生效](feedback_instant_apply.md) — 勾选/开关改完立即落盘生效，别再加「保存」按钮；文本框在失焦时提交
+- [2026-10-13 全项目改名 NMpro](project_rename_nmpro.md) — 70NM/UrlAuditServer 统一成 NMpro，安装目录变 Program Files\NMpro；现场升级要手工迁 data 与清旧目录
+- [现场 NMpro 的部署形态（D:\NMpro 便携）](project_field_deploy.md) — 现场跑的是 D:\NMpro 便携副本，数据在 D:\NMpro\data；查现场数据别默认 Program Files
+- [现场多实例导致 database is locked 与界面卡顿](project_field_multi_instance.md) — 单实例锁+异步轮询+重复启动接入+托盘自愈随 5.15 补丁 1103 交付、现场 11:24 已装；现场当前 5.17
+- [2026-10-14 现场网页端卡死：数据量压垮全表统计](project_field_web_slow.md) — 5.15 治轮询、5.16 收默认口径、5.17 上闸门与拆 query_overview；现场 15:48 已升 5.17，/api/status 110s→2.1s
+- [2026-10-14 现场日志中心卡顿：log_records 千万行](project_logcenter_slow.md) — 三个新索引+缓存/闸门+前端串行链随 5.17 交付；老库首启建索引实测 20 分钟
+- [2026-10-14 现场「打开软件没动静」：首启建索引不是卡死](project_field_startup_silence.md) — 进程活+单线程 PageIn+满速 IO+无端口，约 20 分钟自愈；别重启
+- [现场 8443 重启后十几分钟 TCP 通但网页不应答](project_field_https_hang.md) — 升级重启后 accept 积压、TLS 握手不回；回环与 8080 正常即非程序故障；2026-10-21 已瘦库到 21.4GB、磁盘仅 15MB/s 的估时依据
+- [70NAC 访问控制项目](project_70nac.md) — 按 IP 放行固定网址的新项目；本机自测时来源 IP 是回环、内网自签证书要放行
+- [PortalCP 登录界面网络认证组件](project_portalcp.md) — 域内凭据提供程序把 H3C portal 账号密码在登录界面提交给防火墙；已定：自建磁贴/失败放行/解锁也提交/地址手填记忆；协议与 WinHTTP 路径均已实测跑通
+- [先做零成本验证，再投入重资产](feedback_verify_before_install.md) — 装工具链/改环境/动生产前，先用现成手段（系统自带工具、只读探测）验证技术风险点
+- [2026-10-22 现场瘫痪：清理脚本 drop 索引后没恢复](project_cleanup_index_incident.md) — _nm_clean2.ps1 先删原库 16 个索引、新库建唯一索引撞重复数据失败，原库索引永久丢失 → 22GB 全表扫、瘫痪 11 小时
+- [实时日志空 ≠ 网络问题](project_realtime_logs_worker_death.md) — 1514 仍在监听但页面无数据，是 _worker_loop 被 database is locked 打死；抓包确认包在进，重启即恢复
+- [5.25 日志库/设备库拆分与进度浮层](project_split_db_525.md) — audit.db 只留日志、devices.db 放设备 19 表，首启自动迁移（现场 113 秒）；右上角显示重查询进度；回滚=删 devices.db 换旧 exe
+- [展示统计改增量汇总表（5.28-5.35）](project_rollup_530.md) — 存量/今日/曲线/TOP IP/日志条数改读 rollup 表；封口 id 与清账同事务、每天一次当日对账、不许拿水位对不上当整表重扫理由
+- [重查询进度浮层的位置与"不许闪"](feedback_progress_widget.md) — 固定页面底部靠右横排；每秒刷新不重建节点、不重写 className、显隐用透明度过渡
+- [现场部署必须 exe + 前端资源两步](feedback_deploy_web.md) — 部署脚本历来只传 NMpro.exe，_internal\web 从未更新，改了 web/* 必须再跑 _sync_web.py
+- [日志导出上限与按天分片（5.45）](project_logcenter_export.md) — 每天恰好 10 万行的根因（只取一批就推进游标）与修复；现场已补齐到 1.13GB/天；save_minutes=1440 待改小
+- [URL 分析工具（UrlAnalyzer）](project_url_analyzer.md) — 独立 exe：UFLT 日志按域名黑白名单导违规 CSV；只域名匹配/白名单优先/去重留最早；产物 dist\UrlAnalyzer.exe
+- [需求确认用按钮选项](feedback_options_buttons.md) — 多细节确认直接给可点选项（默认项标注），别只给文字清单让对方逐条打字
+- [非法明细改内存库+当日冷备（2026-11-18）](project_daystore_memory.md) — 明细进内存、磁盘只留当天 audit_today.db、跨天归档 CSV；迁移脚本默认保留日志中心历史；现场删旧库待确认
+- [命令模板定时任务支持「仅一次」](project_task_once.md) — once_ts 绝对时刻、跑完自动停用、错过 10 分钟不补跑；信息通知不开放；已随 5.47 下发
+- [系统管理页整理与归档 CSV 下载](project_manage_ui_archive.md) — 删说明卡、保存配置并入网页服务卡；数据管理可列出/下载 data\illegal 下每日 CSV；随 5.47 下发
+- [WAL 暴涨根治（5.54/5.55）](project_wal_growth.md) — WAL 2.5MB/s 追不上库盘 → 网页超时；逐条提交改攒 1 秒、涨过 256MB 用 TRUNCATE 收口；RESTART 不缩文件、journal_size_limit 要在守护连接上也设
+- [根域名白名单不匹配子域（5.57 修复）](project_whitelist_subdomain_bug.md) — evaluate 用 re.match 导致 root 白名单只放行根域名、子域仍记非法；改 search 已下发
+- [Portal 在线状态漏判（5.58 修复）](project_portal_online_truncation.md) — 41 万字符回显撞 400K 缓冲 + 静默即收工，部分在线用户被判不在线；按 Total 校验读全
+<!-- ide-memory-index:start -->
+- [URL 分析日志：跨天自动生成 + 时间段报告（5.59，已下发现场）](ide-09e68438-f449-4ee0-b986-f58780be2d4b.md)
+<!-- ide-memory-index:end -->
